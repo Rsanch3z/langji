@@ -26,17 +26,21 @@ export default function LoginPage() {
     setMessage("");
 
     if (mode === "register") {
-      const { error: signUpError } = await supabase.auth.signUp({
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email,
         password,
         options: { emailRedirectTo: `${location.origin}/api/auth/callback` },
       });
       if (signUpError) { setError(signUpError.message); setLoading(false); return; }
+      if (signUpData.session) {
+        window.location.href = "/home";
+        return;
+      }
       setMessage("請到信箱點擊確認連結後即可登入");
     } else {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) { setError("帳號或密碼不正確"); setLoading(false); return; }
-      window.location.href = "/capture";
+      window.location.href = "/home";
     }
     setLoading(false);
   }

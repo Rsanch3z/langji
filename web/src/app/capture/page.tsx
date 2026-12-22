@@ -19,11 +19,12 @@ export default function CapturePage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  function requestLocation() {
     if (!navigator.geolocation) {
       setLoc({ status: "error", message: "此裝置不支援定位" });
       return;
     }
+    setLoc({ status: "requesting" });
     navigator.geolocation.getCurrentPosition(
       pos => setLoc({
         status: "ok",
@@ -32,10 +33,12 @@ export default function CapturePage() {
         accuracy: pos.coords.accuracy,
         source: "gps",
       }),
-      () => setLoc({ status: "error", message: "無法取得定位，請允許位置存取" }),
+      () => setLoc({ status: "error", message: "定位被拒絕" }),
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  }, []);
+  }
+
+  useEffect(() => { requestLocation(); }, []);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -89,16 +92,24 @@ export default function CapturePage() {
 
       <div style={{ flex: 1, padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 16, maxWidth: 390, margin: "0 auto", width: "100%" }}>
         {/* 定位狀態 */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: `1px solid ${loc.status === "ok" ? "var(--moss)" : loc.status === "error" ? "var(--persimmon)" : "var(--line)"}`, backgroundColor: "var(--paper-raised)" }}>
-          {loc.status === "error"
-            ? <Warning size={16} color="var(--persimmon)" />
-            : <MapPin size={16} color={loc.status === "ok" ? "var(--moss)" : "var(--ink-soft)"} weight={loc.status === "ok" ? "fill" : "regular"} />}
-          <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: loc.status === "ok" ? "var(--moss)" : loc.status === "error" ? "var(--persimmon)" : "var(--ink-soft)" }}>
-            {loc.status === "requesting" ? "取得定位中…"
-              : loc.status === "ok" ? `定位完成（±${Math.round(loc.accuracy)}m）`
-              : loc.message}
-          </span>
-        </div>
+        {loc.status === "error" ? (
+          <div style={{ padding: "16px", borderRadius: 12, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
+            <Warning size={28} color="var(--persimmon)" />
+            <p style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>需要位置權限</p>
+            <p style={{ fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.6 }}>請在瀏覽器跳出的對話框點「允許」，或至手機設定開啟位置存取。</p>
+            <button onClick={requestLocation}
+              style={{ padding: "11px 28px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 14, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
+              重新取得定位
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: `1px solid ${loc.status === "ok" ? "var(--moss)" : "var(--line)"}`, backgroundColor: "var(--paper-raised)" }}>
+            <MapPin size={16} color={loc.status === "ok" ? "var(--moss)" : "var(--ink-soft)"} weight={loc.status === "ok" ? "fill" : "regular"} />
+            <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: loc.status === "ok" ? "var(--moss)" : "var(--ink-soft)" }}>
+              {loc.status === "requesting" ? "取得定位中…" : `定位完成（±${Math.round(loc.accuracy)}m）`}
+            </span>
+          </div>
+        )}
 
         {/* 照片預覽 / 選擇 */}
         <button onClick={() => fileRef.current?.click()}
