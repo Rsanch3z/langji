@@ -39,8 +39,7 @@ export default function BottomNav() {
       alignItems: "flex-end",
       padding: "10px 8px calc(10px + env(safe-area-inset-bottom))",
       flexShrink: 0,
-      position: "sticky",
-      bottom: 0,
+      position: "relative",
       zIndex: 100,
     }}>
       {left.map(({ label, icon, href }) => navBtn(href, label, icon))}

@@ -237,7 +237,7 @@ export default function DexPage() {
       </div>
 
       {/* Grid */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 8px" }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 24px" }}>
         {loading ? (
           // 骨架畫面：9 個同形狀淡色卡片
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
