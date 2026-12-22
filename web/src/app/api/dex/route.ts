@@ -1,78 +1,122 @@
 import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function GET() {
+const NEARBY_DEG = 0.14; // ~15 km bounding box
+
+export async function GET(request: NextRequest) {
   const auth = await createServerSupabase();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const { searchParams } = new URL(request.url);
+  const lat = parseFloat(searchParams.get("lat") ?? "");
+  const lng = parseFloat(searchParams.get("lng") ?? "");
+  const hasLocation = !isNaN(lat) && !isNaN(lng);
+
   const db = createServiceSupabase();
 
-  // 查詢使用者的收藏
+  // 1. User's collected animals
   const { data: cols } = await db
     .from("collections")
     .select(`
       animal_id,
       unlocked_at,
-      animals (
-        id, species, name, status, ear_notch, sex,
-        coat_color, is_protected
-      ),
-      sightings!first_sighting_id (
-        crop_path
-      )
+      animals (id, species, name, status, ear_notch, sex, coat_color, is_protected),
+      sightings!first_sighting_id (crop_path)
     `)
     .eq("user_id", user.id);
 
-  const collectedIds = new Set((cols ?? []).map((c) => c.animal_id));
+  const collectedIds = new Set((cols ?? []).map(c => c.animal_id));
 
-  // 查詢所有已確認動物
-  const { data: allAnimals } = await db
-    .from("animals")
-    .select("id, species, coat_color, is_protected")
-    .in("status", ["active", "provisional"])
-    .order("id", { ascending: true });
+  // 2. Nearby uncollected animals (only if location provided)
+  let nearbyAnimalIds = new Set<string>();
+  if (hasLocation) {
+    const { data: nearbySightings } = await db
+      .from("sightings")
+      .select("animal_id")
+      .eq("status", "confirmed")
+      .eq("kind", "field")
+      .gte("lat", lat - NEARBY_DEG)
+      .lte("lat", lat + NEARBY_DEG)
+      .gte("lng", lng - NEARBY_DEG)
+      .lte("lng", lng + NEARBY_DEG)
+      .not("animal_id", "is", null);
 
-  // 建立收藏 Map
-  const collectionMap = new Map<string, typeof cols extends (infer T)[] | null ? T : never>();
-  for (const c of cols ?? []) {
-    collectionMap.set(c.animal_id, c);
+    // Fetch those animals' status
+    const candidateIds = [...new Set((nearbySightings ?? []).map(s => s.animal_id as string))];
+    if (candidateIds.length > 0) {
+      const { data: nearbyAnimals } = await db
+        .from("animals")
+        .select("id")
+        .in("id", candidateIds)
+        .in("status", ["active", "provisional"]);
+      nearbyAnimalIds = new Set((nearbyAnimals ?? []).map(a => a.id));
+    }
   }
 
-  // 產生合併後的 items
-  const items = await Promise.all((allAnimals ?? []).map(async (animal) => {
-    if (collectedIds.has(animal.id)) {
-      const c = collectionMap.get(animal.id)!;
-      const sighting = c.sightings as unknown as { crop_path: string } | null;
-      let photoUrl: string | null = null;
-      if (sighting?.crop_path) {
-        const { data } = await db.storage.from("photos").createSignedUrl(sighting.crop_path, 3600);
-        photoUrl = data?.signedUrl ?? null;
-      }
-      const a = c.animals as unknown as {
-        id: string; species: string; name: string | null; status: string;
-        ear_notch: string; sex: string; coat_color: string; is_protected: boolean;
-      };
-      return {
-        animal_id: c.animal_id,
-        species: a.species,
-        collected: true,
-        name: a.is_protected ? null : a.name,
-        coat_color: a.coat_color,
-        photo_url: photoUrl,
-        ear_notch: a.ear_notch,
-        sex: a.sex,
-        unlocked_at: c.unlocked_at,
-      };
-    } else {
-      return {
-        animal_id: animal.id,
-        species: animal.species,
-        collected: false,
-        coat_color: animal.coat_color,
-      };
-    }
-  }));
+  // 3. Build signed URLs for collected animals in one pass
+  const cropPaths = (cols ?? [])
+    .map(c => (c.sightings as unknown as { crop_path: string } | null)?.crop_path)
+    .filter(Boolean) as string[];
 
-  return NextResponse.json({ items, total: items.length });
+  const signedUrlMap = new Map<string, string>();
+  if (cropPaths.length > 0) {
+    const { data: urls } = await db.storage.from("photos").createSignedUrls(cropPaths, 3600);
+    for (const u of urls ?? []) {
+      if (u.signedUrl && u.path) signedUrlMap.set(u.path, u.signedUrl);
+    }
+  }
+
+  // 4. Build collected items
+  const items: {
+    animal_id: string;
+    species: string;
+    collected: boolean;
+    name?: string | null;
+    coat_color?: string;
+    photo_url?: string | null;
+    ear_notch?: string;
+    sex?: string;
+    unlocked_at?: string;
+  }[] = [];
+
+  for (const c of cols ?? []) {
+    const a = c.animals as unknown as { id: string; species: string; name: string | null; status: string; ear_notch: string; sex: string; coat_color: string; is_protected: boolean };
+    const sighting = c.sightings as unknown as { crop_path: string } | null;
+    const photo_url = sighting?.crop_path ? signedUrlMap.get(sighting.crop_path) ?? null : null;
+    items.push({
+      animal_id: c.animal_id,
+      species: a.species,
+      collected: true,
+      name: a.is_protected ? null : a.name,
+      coat_color: a.coat_color,
+      photo_url,
+      ear_notch: a.ear_notch,
+      sex: a.sex,
+      unlocked_at: c.unlocked_at,
+    });
+  }
+
+  // 5. Add nearby uncollected (not already collected)
+  const uncollectedNearby = [...nearbyAnimalIds].filter(id => !collectedIds.has(id));
+  if (uncollectedNearby.length > 0) {
+    const { data: uncollectedAnimals } = await db
+      .from("animals")
+      .select("id, species, coat_color")
+      .in("id", uncollectedNearby);
+
+    for (const a of uncollectedAnimals ?? []) {
+      items.push({ animal_id: a.id, species: a.species, collected: false, coat_color: a.coat_color });
+    }
+  }
+
+  // Sort: collected first, then by unlocked_at desc
+  items.sort((a, b) => {
+    if (a.collected !== b.collected) return a.collected ? -1 : 1;
+    if (a.unlocked_at && b.unlocked_at) return b.unlocked_at.localeCompare(a.unlocked_at);
+    return 0;
+  });
+
+  const total = items.length;
+  return NextResponse.json({ items, total });
 }

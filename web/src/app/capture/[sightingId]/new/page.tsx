@@ -9,9 +9,9 @@ type Species = "cat" | "dog";
 const COAT_COLORS = ["黑", "白", "黃", "棕", "灰", "虎斑", "三花", "玳瑁", "其他"];
 const COAT_PATTERNS = ["單色", "雙色", "虎斑", "三花", "玳瑁", "不確定"];
 const BODY_SIZES = [
-  { value: "small", label: "小" },
-  { value: "medium", label: "中" },
-  { value: "large", label: "大" },
+  { value: "小", label: "小" },
+  { value: "中", label: "中" },
+  { value: "大", label: "大" },
 ];
 const EAR_NOTCH_OPTIONS = [
   { value: "left",    label: "左耳剪" },
@@ -50,7 +50,7 @@ export default function NewAnimalPage() {
         species,
         coat_color: coatColor,
         coat_pattern: coatPattern ?? "不確定",
-        body_size: bodySize ?? "medium",
+        body_size: bodySize ?? "中",
         sex,
         ear_notch: earNotch,
         marks,

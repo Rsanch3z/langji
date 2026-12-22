@@ -12,6 +12,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
+import { cachedFetch } from "@/lib/page-cache";
 
 type DexItem = {
   animal_id: string;
@@ -165,11 +166,18 @@ export default function DexPage() {
   const [filter, setFilter] = useState<Filter>("all");
 
   const fetchDex = useCallback(() => {
-    fetch("/api/dex")
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
+    // Read last known location from localStorage to filter nearby animals
+    let url = "/api/dex";
+    try {
+      const stored = localStorage.getItem("langji_last_lnglat");
+      if (stored) {
+        const [lng, lat] = JSON.parse(stored);
+        if (typeof lat === "number" && typeof lng === "number") {
+          url = `/api/dex?lat=${lat}&lng=${lng}`;
+        }
+      }
+    } catch {}
+    cachedFetch<{ items: DexItem[]; total: number }>(url)
       .then((d) => {
         setItems(d.items ?? []);
         setTotal(d.total ?? 0);
