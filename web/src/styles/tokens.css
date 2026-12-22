@@ -1,0 +1,41 @@
+/* 浪跡 — 設計代號 */
+/* 所有元件只能用這些變數，不可寫死色碼或使用 Tailwind 預設色名 */
+
+:root {
+  /* 色彩 */
+  --paper: #F4EFE6;
+  --paper-raised: #FBF8F2;
+  --ink: #1F2A24;
+  --ink-soft: #5B655E;
+  --line: #D9D1C3;
+  --moss: #2F5D50;
+  --moss-deep: #1E3F36;
+  --persimmon: #D9693A;
+  --stamp: #B23A2E;
+  --ochre: #C9962E;
+  --silhouette: #2B2B2B;
+
+  /* 字體 — 由 layout.tsx 注入 CSS 變數後使用 */
+  --font-heading: 'JFOpenHuninn', var(--font-noto, 'Noto Sans TC'), sans-serif;
+  --font-body: var(--font-noto, 'Noto Sans TC'), sans-serif;
+  --font-mono: var(--font-ibm-mono, 'IBM Plex Mono'), monospace;
+
+  /* 間距（4 的倍數） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* 圓角 */
+  --radius-btn: 10px;
+  --radius-card: 14px;
+  --radius-tag: 999px;
+
+  /* 動畫 */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+}
