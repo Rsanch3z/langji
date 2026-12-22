@@ -6,7 +6,7 @@ import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, MapPin, Warning, ArrowLeft, CheckCircle } from "@phosphor-icons/react";
 
-type LocSource = "gps" | "exif";
+type LocSource = "gps" | "exif"; // exif maps to "gps" in DB (EXIF IS GPS data)
 type LocState =
   | { status: "idle" }
   | { status: "requesting" }
@@ -82,7 +82,7 @@ export default function CapturePage() {
     form.append("lat", String(loc.lat));
     form.append("lng", String(loc.lng));
     form.append("accuracy_m", String(loc.accuracy));
-    form.append("location_source", loc.source);
+    form.append("location_source", loc.source === "exif" ? "gps" : loc.source);
 
     const res = await fetch("/api/sightings", { method: "POST", body: form });
     const data = await res.json();

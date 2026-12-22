@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
-@import "maplibre-gl/dist/maplibre-gl.css";
 
 @font-face {
   font-family: 'JFOpenHuninn';

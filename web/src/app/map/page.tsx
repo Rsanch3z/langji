@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import BottomNav from "@/components/BottomNav";
 
@@ -52,8 +53,8 @@ export default function MapPage() {
       map.addControl(geolocate, "bottom-right");
 
       map.on("load", () => {
+        map.resize();
         setMapReady(true);
-        // 地圖載入後自動嘗試定位（觸發系統彈窗）
         geolocate.trigger();
       });
     });
@@ -117,8 +118,8 @@ export default function MapPage() {
 
   return (
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)", maxWidth: 390, margin: "0 auto" }}>
-      <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
-        <div ref={mapContainerRef} style={{ width: "100%", height: "100%" }} />
+      <div style={{ flex: 1, position: "relative", overflow: "hidden", minHeight: 0 }}>
+        <div ref={mapContainerRef} style={{ position: "absolute", inset: 0 }} />
 
         {/* Attribution */}
         <div style={{ position: "absolute", bottom: 8, left: 8, fontSize: 9, color: "rgba(0,0,0,0.5)", fontFamily: "var(--font-mono)", backgroundColor: "rgba(255,255,255,0.8)", padding: "2px 6px", borderRadius: 4, zIndex: 1 }}>
