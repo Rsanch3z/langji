@@ -1,14 +1,14 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { MapPin, BookOpen, Camera, HandHeart, User } from "@phosphor-icons/react";
+import { MapTrifold, BookOpen, Camera, HandHeart, User } from "@phosphor-icons/react";
 
 export default function BottomNav() {
   const router = useRouter();
   const path = usePathname();
 
   const left = [
-    { label: "地圖", icon: MapPin, href: "/map" },
+    { label: "地圖", icon: MapTrifold, href: "/map" },
     { label: "圖鑑", icon: BookOpen, href: "/home" },
   ];
   const right = [

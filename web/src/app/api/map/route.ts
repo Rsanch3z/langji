@@ -1,0 +1,70 @@
+import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
+import { NextResponse } from "next/server";
+
+// 未收藏動物的座標對齊到 0.005° 網格（SPEC 8.1，約 550×500m）
+function snapGrid(coord: number) {
+  return Math.round(coord / 0.005) * 0.005;
+}
+
+export async function GET() {
+  const auth = await createServerSupabase();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const db = createServiceSupabase();
+
+  // 使用者收藏的動物 ID
+  const { data: myCollections } = await db
+    .from("collections")
+    .select("animal_id")
+    .eq("user_id", user.id);
+  const myAnimalIds = new Set((myCollections ?? []).map(c => c.animal_id));
+
+  // 最近一筆 confirmed sighting 的座標（依動物聚合）
+  const { data: sightings } = await db
+    .from("sightings")
+    .select("animal_id, lat, lng, crop_path, taken_at, animals!inner(id, species, name, status, coat_color)")
+    .eq("status", "confirmed")
+    .eq("kind", "field")
+    .in("animals.status", ["active", "provisional"])
+    .order("taken_at", { ascending: false });
+
+  // 每隻動物只取最新一筆
+  const seen = new Set<string>();
+  const markers: {
+    animal_id: string;
+    species: string;
+    name: string | null;
+    lat: number;
+    lng: number;
+    collected: boolean;
+    photo_url: string | null;
+  }[] = [];
+
+  for (const s of sightings ?? []) {
+    if (!s.animal_id || seen.has(s.animal_id)) continue;
+    seen.add(s.animal_id);
+
+    const animal = s.animals as unknown as { id: string; species: string; name: string | null; status: string };
+    const collected = myAnimalIds.has(s.animal_id);
+
+    let photo_url: string | null = null;
+    if (collected && s.crop_path) {
+      const { data } = await db.storage.from("photos").createSignedUrl(s.crop_path, 3600);
+      photo_url = data?.signedUrl ?? null;
+    }
+
+    markers.push({
+      animal_id: s.animal_id,
+      species: animal.species,
+      name: animal.name,
+      // 未收藏：精確座標不傳前端，對齊到網格（SPEC 8.1）
+      lat: collected ? s.lat : snapGrid(s.lat),
+      lng: collected ? s.lng : snapGrid(s.lng),
+      collected,
+      photo_url,
+    });
+  }
+
+  return NextResponse.json({ markers });
+}
