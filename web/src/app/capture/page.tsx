@@ -9,6 +9,7 @@ import { Camera, MapPin, Warning, ArrowLeft } from "@phosphor-icons/react";
 type LocState =
   | { status: "requesting" }
   | { status: "ok"; lat: number; lng: number; accuracy: number; source: "gps" }
+  | { status: "denied" }   // 曾拒絕，需要去設定改
   | { status: "error"; message: string };
 
 export default function CapturePage() {
@@ -33,8 +34,15 @@ export default function CapturePage() {
         accuracy: pos.coords.accuracy,
         source: "gps",
       }),
-      () => setLoc({ status: "error", message: "定位被拒絕" }),
-      { enableHighAccuracy: true, timeout: 10000 }
+      (err) => {
+        // PERMISSION_DENIED = 1
+        if (err.code === 1) {
+          setLoc({ status: "denied" });
+        } else {
+          setLoc({ status: "error", message: "無法取得位置，請稍後再試" });
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000 }
     );
   }
 
@@ -92,11 +100,27 @@ export default function CapturePage() {
 
       <div style={{ flex: 1, padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 16, maxWidth: 390, margin: "0 auto", width: "100%" }}>
         {/* 定位狀態 */}
-        {loc.status === "error" ? (
+        {loc.status === "denied" ? (
           <div style={{ padding: "16px", borderRadius: 12, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
             <Warning size={28} color="var(--persimmon)" />
-            <p style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>需要位置權限</p>
-            <p style={{ fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.6 }}>請在瀏覽器跳出的對話框點「允許」，或至手機設定開啟位置存取。</p>
+            <p style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>位置權限被封鎖</p>
+            <p style={{ fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.8, textAlign: "left" }}>
+              <strong>iPhone Safari 開啟方式：</strong><br />
+              1. 點網址列左邊的「AA」<br />
+              2. 選「網站設定」<br />
+              3. 位置 → 允許<br />
+              4. 回到此頁點下方按鈕
+            </p>
+            <button onClick={requestLocation}
+              style={{ padding: "11px 28px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 14, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
+              重新取得定位
+            </button>
+          </div>
+        ) : loc.status === "error" ? (
+          <div style={{ padding: "16px", borderRadius: 12, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
+            <Warning size={28} color="var(--persimmon)" />
+            <p style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>無法取得位置</p>
+            <p style={{ fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.6 }}>{loc.message}</p>
             <button onClick={requestLocation}
               style={{ padding: "11px 28px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 14, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
               重新取得定位
