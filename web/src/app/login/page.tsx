@@ -4,9 +4,26 @@ export const dynamic = "force-dynamic";
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { SealCheck, PawPrint } from "@phosphor-icons/react";
+import { SealCheck, PawPrint, MapPin } from "@phosphor-icons/react";
 
 type Mode = "login" | "register";
+
+async function requestLocationPermission() {
+  if (!navigator.geolocation) return;
+  // 請求一次位置讓瀏覽器記住授權，後續開地圖不再詢問
+  await new Promise<void>(resolve => {
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        try {
+          localStorage.setItem("langji_last_lnglat", JSON.stringify([pos.coords.longitude, pos.coords.latitude]));
+        } catch {}
+        resolve();
+      },
+      () => resolve(), // 拒絕也繼續登入
+      { timeout: 5000 }
+    );
+  });
+}
 
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("login");
@@ -33,14 +50,16 @@ export default function LoginPage() {
       });
       if (signUpError) { setError(signUpError.message); setLoading(false); return; }
       if (signUpData.session) {
-        window.location.href = "/home";
+        await requestLocationPermission();
+        window.location.href = "/dex";
         return;
       }
       setMessage("請到信箱點擊確認連結後即可登入");
     } else {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) { setError("帳號或密碼不正確"); setLoading(false); return; }
-      window.location.href = "/home";
+      await requestLocationPermission();
+      window.location.href = "/dex";
     }
     setLoading(false);
   }
@@ -103,6 +122,14 @@ export default function LoginPage() {
             style={{ marginTop: 4, padding: "14px 0", borderRadius: 10, border: "none", backgroundColor: loading ? "var(--line)" : "var(--persimmon)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: loading ? "not-allowed" : "pointer", minHeight: 44 }}>
             {loading ? "處理中…" : mode === "login" ? "登入" : "建立帳號"}
           </button>
+
+          {/* 位置說明：登入後會請求位置讓地圖直接定位到附近 */}
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--line)" }}>
+            <MapPin size={15} color="var(--ink-soft)" style={{ marginTop: 1, flexShrink: 0 }} />
+            <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
+              {mode === "login" ? "登入" : "註冊"}後會請求位置授權，讓地圖直接顯示附近的貓狗。之後開啟網址都能使用，不需重複授權。
+            </p>
+          </div>
         </form>
       </div>
     </div>

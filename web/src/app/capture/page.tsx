@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, MapPin, Warning, ArrowLeft, CheckCircle } from "@phosphor-icons/react";
+import { Camera, MapPin, Warning, CaretLeft, CheckCircle } from "@phosphor-icons/react";
 
 type LocSource = "gps" | "exif"; // exif maps to "gps" in DB (EXIF IS GPS data)
 type LocState =
@@ -13,6 +13,51 @@ type LocState =
   | { status: "ok"; lat: number; lng: number; accuracy: number; source: LocSource }
   | { status: "denied" }
   | { status: "error" };
+
+function LocBar({ loc, onRetry }: { loc: LocState; onRetry: () => void }) {
+  if (loc.status === "ok") {
+    const label = loc.source === "exif" ? "從照片取得位置" : `GPS 定位（±${Math.round(loc.accuracy)}m）`;
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--moss)", backgroundColor: "var(--paper-raised)" }}>
+        <CheckCircle size={16} color="var(--moss)" weight="fill" />
+        <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--moss)" }}>{label}</span>
+      </div>
+    );
+  }
+  if (loc.status === "denied") {
+    return (
+      <div style={{ padding: "14px 16px", borderRadius: 12, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+          <Warning size={18} color="var(--persimmon)" />
+          <span style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>需要位置資訊</span>
+        </div>
+        <p style={{ fontSize: 12, color: "var(--ink-soft)", lineHeight: 1.8, marginBottom: 12 }}>
+          選取你用 <strong>iPhone 相機</strong>拍的照片，位置會自動帶入。<br />
+          或開啟 Safari 定位：<br />
+          網址列 <strong>AA</strong> → 網站設定 → 位置 → <strong>允許</strong>
+        </p>
+        <button onClick={onRetry}
+          style={{ width: "100%", padding: "10px 0", borderRadius: 8, border: "1px solid var(--persimmon)", backgroundColor: "transparent", color: "var(--persimmon)", fontSize: 13, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
+          重新取得定位
+        </button>
+      </div>
+    );
+  }
+  if (loc.status === "requesting") {
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)" }}>
+        <MapPin size={16} color="var(--ink-soft)" />
+        <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>取得定位中…</span>
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)" }}>
+      <MapPin size={16} color="var(--ink-soft)" />
+      <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>選取照片後自動取得位置</span>
+    </div>
+  );
+}
 
 export default function CapturePage() {
   const router = useRouter();
@@ -102,53 +147,6 @@ export default function CapturePage() {
     }
   }
 
-  // 位置狀態列
-  function LocBar() {
-    if (loc.status === "ok") {
-      const label = loc.source === "exif" ? "從照片取得位置" : `GPS 定位（±${Math.round(loc.accuracy)}m）`;
-      return (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--moss)", backgroundColor: "var(--paper-raised)" }}>
-          <CheckCircle size={16} color="var(--moss)" weight="fill" />
-          <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--moss)" }}>{label}</span>
-        </div>
-      );
-    }
-    if (loc.status === "denied") {
-      return (
-        <div style={{ padding: "14px 16px", borderRadius: 12, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-            <Warning size={18} color="var(--persimmon)" />
-            <span style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>需要位置資訊</span>
-          </div>
-          <p style={{ fontSize: 12, color: "var(--ink-soft)", lineHeight: 1.8, marginBottom: 12 }}>
-            選取你用 <strong>iPhone 相機</strong>拍的照片，位置會自動帶入。<br />
-            或開啟 Safari 定位：<br />
-            網址列 <strong>AA</strong> → 網站設定 → 位置 → <strong>允許</strong>
-          </p>
-          <button onClick={tryGps}
-            style={{ width: "100%", padding: "10px 0", borderRadius: 8, border: "1px solid var(--persimmon)", backgroundColor: "transparent", color: "var(--persimmon)", fontSize: 13, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
-            重新取得定位
-          </button>
-        </div>
-      );
-    }
-    if (loc.status === "requesting") {
-      return (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)" }}>
-          <MapPin size={16} color="var(--ink-soft)" />
-          <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>取得定位中…</span>
-        </div>
-      );
-    }
-    // idle or error — 點照片後會觸發
-    return (
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)" }}>
-        <MapPin size={16} color="var(--ink-soft)" />
-        <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>選取照片後自動取得位置</span>
-      </div>
-    );
-  }
-
   const canUpload = !!preview && !uploading && loc.status === "ok";
 
   return (
@@ -156,14 +154,14 @@ export default function CapturePage() {
       {/* Header */}
       <div style={{ padding: "16px 16px 8px", display: "flex", alignItems: "center", gap: 8 }}>
         <button onClick={() => router.back()} style={{ minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", background: "none", border: "none", cursor: "pointer" }} aria-label="返回">
-          <ArrowLeft size={22} color="var(--ink)" />
+          <CaretLeft size={22} color="var(--ink)" />
         </button>
         <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>拍下來</h1>
       </div>
 
       <div style={{ flex: 1, padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 16, maxWidth: 390, margin: "0 auto", width: "100%" }}>
         {/* 位置狀態 */}
-        <LocBar />
+        <LocBar loc={loc} onRetry={tryGps} />
 
         {/* 照片預覽 / 選擇 */}
         <button onClick={() => fileRef.current?.click()}

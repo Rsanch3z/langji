@@ -1,0 +1,24 @@
+{
+  "name": "浪跡",
+  "short_name": "浪跡",
+  "description": "流浪動物個體追蹤 — 每一隻浪浪的長期紀錄",
+  "start_url": "/dex",
+  "display": "standalone",
+  "background_color": "#F4EFE6",
+  "theme_color": "#2F5D50",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

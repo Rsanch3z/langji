@@ -63,6 +63,20 @@ function makeUncollectedEl(m: AnimalMarker): HTMLElement {
   return el;
 }
 
+const TAIWAN_CENTER: [number, number] = [120.9738, 23.9739];
+const LOC_STORAGE_KEY = "langji_last_lnglat";
+
+function getInitialCenter(): [number, number] {
+  try {
+    const stored = localStorage.getItem(LOC_STORAGE_KEY);
+    if (stored) {
+      const [lng, lat] = JSON.parse(stored);
+      if (typeof lng === "number" && typeof lat === "number") return [lng, lat];
+    }
+  } catch {}
+  return TAIWAN_CENTER;
+}
+
 export default function MapPage() {
   const router = useRouter();
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -85,11 +99,13 @@ export default function MapPage() {
     import("maplibre-gl").then(({ Map, NavigationControl, GeolocateControl, setWorkerUrl }) => {
       if (!mapContainerRef.current) return;
       setWorkerUrl("/maplibre-gl-worker.mjs");
+      const initialCenter = getInitialCenter();
+      const initialZoom = initialCenter === TAIWAN_CENTER ? 7 : 15;
       const map = new Map({
         container: mapContainerRef.current,
         style: "https://tiles.openfreemap.org/styles/liberty",
-        center: [120.9738, 23.9739],
-        zoom: 7,
+        center: initialCenter,
+        zoom: initialZoom,
         attributionControl: false,
       });
 
@@ -101,6 +117,13 @@ export default function MapPage() {
         trackUserLocation: true,
       });
       map.addControl(geolocate, "bottom-right");
+
+      // 取得位置後存入 localStorage，下次直接定位到這裡
+      geolocate.on("geolocate", (e: { coords: { longitude: number; latitude: number } }) => {
+        try {
+          localStorage.setItem(LOC_STORAGE_KEY, JSON.stringify([e.coords.longitude, e.coords.latitude]));
+        } catch {}
+      });
 
       map.on("load", () => {
         map.resize();
