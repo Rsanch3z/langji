@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, MapPin, Warning, ArrowLeft } from "@phosphor-icons/react";
