@@ -82,8 +82,9 @@ export default function MapPage() {
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    import("maplibre-gl").then(({ Map, NavigationControl, GeolocateControl }) => {
+    import("maplibre-gl").then(({ Map, NavigationControl, GeolocateControl, setWorkerUrl }) => {
       if (!mapContainerRef.current) return;
+      setWorkerUrl("/maplibre-gl-worker.mjs");
       const map = new Map({
         container: mapContainerRef.current,
         style: "https://tiles.openfreemap.org/styles/liberty",
