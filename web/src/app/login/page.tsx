@@ -24,21 +24,12 @@ export default function LoginPage() {
     setMessage("");
 
     if (mode === "register") {
-      const { data, error: signUpError } = await supabase.auth.signUp({
+      const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
         options: { emailRedirectTo: `${location.origin}/api/auth/callback` },
       });
       if (signUpError) { setError(signUpError.message); setLoading(false); return; }
-
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .insert({ id: data.user.id, nickname: nickname.trim() || email.split("@")[0] });
-        if (profileError && profileError.code !== "23505") {
-          setError(profileError.message); setLoading(false); return;
-        }
-      }
       setMessage("請到信箱點擊確認連結後即可登入");
     } else {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
