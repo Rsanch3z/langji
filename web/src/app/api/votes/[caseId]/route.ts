@@ -1,6 +1,78 @@
 import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
 import { NextRequest, NextResponse } from "next/server";
 
+// SPEC §5.4: agree=true → 同意, agree=false → 不是, agree=null → 看不出來
+// 通過：同意 >= 2，且（無反對 OR 同意 > 反對）
+// 轉機構：反對 >= 同意（有反對票時）
+// 時間到：由 cron /api/cron/escalate-votes 處理（12h）
+
+async function resolveCase(
+  db: ReturnType<typeof createServiceSupabase>,
+  caseId: string,
+  animalId: string,
+  sightingUserId: string,
+  sightingId: string,
+) {
+  const { data: allVotes } = await db
+    .from("votes")
+    .select("agree")
+    .eq("case_id", caseId);
+
+  const agreeCount = (allVotes ?? []).filter(v => v.agree === true).length;
+  const disagreeCount = (allVotes ?? []).filter(v => v.agree === false).length;
+
+  const shouldPass = agreeCount >= 2 && (disagreeCount === 0 || agreeCount > disagreeCount);
+  const shouldEscalate = disagreeCount > 0 && disagreeCount >= agreeCount;
+
+  if (!shouldPass && !shouldEscalate) return "open";
+
+  if (shouldPass) {
+    await db.from("vote_cases").update({ status: "passed" }).eq("id", caseId);
+    await db.from("sightings").update({ status: "confirmed" }).eq("id", sightingId);
+
+    // 建立收藏（若尚無）
+    const { data: existing } = await db
+      .from("collections")
+      .select("animal_id")
+      .eq("user_id", sightingUserId)
+      .eq("animal_id", animalId)
+      .maybeSingle();
+
+    if (!existing) {
+      await db.from("collections").insert({
+        user_id: sightingUserId,
+        animal_id: animalId,
+        first_sighting_id: sightingId,
+      });
+    }
+
+    // 上傳者得點
+    await db.from("points_ledger").insert({
+      user_id: sightingUserId,
+      sighting_id: sightingId,
+      reason: "sighting_confirmed",
+      points: 10,
+    });
+
+    // provisional 動物在第二位使用者目擊確認後變 active（SPEC §5.5）
+    const { data: animal } = await db
+      .from("animals")
+      .select("status, created_by")
+      .eq("id", animalId)
+      .maybeSingle();
+
+    if (animal?.status === "provisional" && animal.created_by !== sightingUserId) {
+      await db.from("animals").update({ status: "active" }).eq("id", animalId);
+    }
+
+    return "passed";
+  }
+
+  // 反對 >= 同意 → 轉機構裁定
+  await db.from("vote_cases").update({ status: "escalated" }).eq("id", caseId);
+  return "escalated";
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ caseId: string }> }
@@ -10,121 +82,78 @@ export async function POST(
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { caseId } = await params;
-  const { agree } = await request.json() as { agree: boolean };
+  const body = await request.json() as { agree: boolean | null };
 
-  if (typeof agree !== "boolean") {
+  if (!("agree" in body)) {
     return NextResponse.json({ error: "Missing agree field" }, { status: 400 });
   }
 
   const db = createServiceSupabase();
 
-  // 取 vote_case 資訊
   const { data: voteCase } = await db
     .from("vote_cases")
-    .select("id, animal_id, sighting_id, status, kind")
+    .select("id, animal_id, sighting_id, status")
     .eq("id", caseId)
-    .single();
+    .maybeSingle();
 
   if (!voteCase) return NextResponse.json({ error: "Case not found" }, { status: 404 });
   if (voteCase.status !== "open") return NextResponse.json({ error: "Case is not open" }, { status: 409 });
 
-  // 1. 驗證使用者已收藏 animal_id
+  // 驗證使用者已收藏此動物
   const { data: collection } = await db
     .from("collections")
     .select("animal_id")
     .eq("user_id", user.id)
     .eq("animal_id", voteCase.animal_id)
-    .single();
+    .maybeSingle();
 
   if (!collection) return NextResponse.json({ error: "Not collected" }, { status: 403 });
 
-  // 2. 確認使用者不是 sighting 上傳者
+  // 不能投自己上傳的 sighting
   const { data: sighting } = await db
     .from("sightings")
     .select("user_id")
     .eq("id", voteCase.sighting_id)
-    .single();
+    .maybeSingle();
 
   if (!sighting) return NextResponse.json({ error: "Sighting not found" }, { status: 404 });
-  if (sighting.user_id === user.id) return NextResponse.json({ error: "Cannot vote on own sighting" }, { status: 403 });
+  if (sighting.user_id === user.id) {
+    return NextResponse.json({ error: "Cannot vote on own sighting" }, { status: 403 });
+  }
 
-  // 3. 確認沒有重複投票
+  // 防止重複投票
   const { data: existingVote } = await db
     .from("votes")
-    .select("id")
+    .select("case_id")
     .eq("user_id", user.id)
     .eq("case_id", caseId)
-    .single();
+    .maybeSingle();
 
   if (existingVote) return NextResponse.json({ error: "Already voted" }, { status: 409 });
 
-  // 4. 插入 votes 記錄
-  const { error: insertErr } = await db
-    .from("votes")
-    .insert({
+  await db.from("votes").insert({
+    user_id: user.id,
+    case_id: caseId,
+    agree: body.agree,
+  });
+
+  // 投票者得點（看不出來不得點）
+  if (body.agree !== null) {
+    await db.from("points_ledger").insert({
       user_id: user.id,
-      case_id: caseId,
-      agree,
-    });
-
-  if (insertErr) return NextResponse.json({ error: insertErr.message }, { status: 500 });
-
-  // 5. 取所有投票，檢查是否達到通過條件
-  const { data: allVotes } = await db
-    .from("votes")
-    .select("agree")
-    .eq("case_id", caseId);
-
-  const totalVotes = (allVotes ?? []).length;
-  const agreeCount = (allVotes ?? []).filter(v => v.agree).length;
-  const disagreeCount = totalVotes - agreeCount;
-
-  let caseStatus: "open" | "passed" | "failed" = "open";
-
-  if (totalVotes >= 2 && agreeCount / totalVotes >= 2 / 3) {
-    // 通過
-    caseStatus = "passed";
-
-    // 更新 sighting.status = 'confirmed', vote_cases.status = 'passed'
-    await db.from("sightings").update({ status: "confirmed" }).eq("id", voteCase.sighting_id);
-    await db.from("vote_cases").update({ status: "passed" }).eq("id", caseId);
-
-    // 建立 collections 記錄（如果還沒有）— 給 sighting 的上傳者
-    const { data: existingCol } = await db
-      .from("collections")
-      .select("animal_id")
-      .eq("user_id", sighting.user_id)
-      .eq("animal_id", voteCase.animal_id)
-      .single();
-
-    if (!existingCol) {
-      await db.from("collections").insert({
-        user_id: sighting.user_id,
-        animal_id: voteCase.animal_id,
-        first_sighting_id: voteCase.sighting_id,
-      });
-    }
-
-    // 建立 points_ledger — 上傳者和投票者各得 10 點
-    const uploaderPoints = {
-      user_id: sighting.user_id,
-      points: 10,
-      reason: "sighting_confirmed",
-      ref_id: voteCase.sighting_id,
-    };
-    const voterPoints = {
-      user_id: user.id,
-      points: 10,
+      sighting_id: voteCase.sighting_id,
       reason: "vote_contributed",
-      ref_id: caseId,
-    };
-    await db.from("points_ledger").insert([uploaderPoints, voterPoints]);
-
-  } else if (totalVotes >= 2 && disagreeCount / totalVotes > 1 / 3 && disagreeCount >= 2) {
-    // 失敗：不同意佔多數且票數足夠
-    caseStatus = "failed";
-    await db.from("vote_cases").update({ status: "failed" }).eq("id", caseId);
+      points: 5,
+    });
   }
 
-  return NextResponse.json({ result: "voted", case_status: caseStatus });
+  const caseResult = await resolveCase(
+    db,
+    caseId,
+    voteCase.animal_id,
+    sighting.user_id,
+    voteCase.sighting_id,
+  );
+
+  return NextResponse.json({ result: "voted", case_status: caseResult });
 }

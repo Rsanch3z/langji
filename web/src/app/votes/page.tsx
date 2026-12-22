@@ -75,14 +75,14 @@ function VoteCard({
   onVote,
 }: {
   c: VoteCase;
-  onVote: (caseId: string, agree: boolean) => Promise<void>;
+  onVote: (caseId: string, agree: boolean | null) => Promise<void>;
 }) {
   const [state, setState] = useState<VoteState>("idle");
   const level = simLevel(c.similarity);
   const filled = simFilledCount(level);
   const color = simColor(level);
 
-  async function handleVote(agree: boolean) {
+  async function handleVote(agree: boolean | null) {
     setState("submitting");
     await onVote(c.case_id, agree);
     setState("done");
@@ -189,54 +189,31 @@ function VoteCard({
             <span style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink-soft)" }}>已投票</span>
           </div>
         ) : (
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                onClick={() => handleVote(true)}
+                disabled={state === "submitting"}
+                style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "12px 0", borderRadius: "var(--radius-btn)", border: "none", backgroundColor: "var(--moss)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 14, cursor: state === "submitting" ? "not-allowed" : "pointer", minHeight: 44, opacity: state === "submitting" ? 0.6 : 1 }}
+              >
+                <ThumbsUp size={16} weight="bold" />
+                是同一隻
+              </button>
+              <button
+                onClick={() => handleVote(false)}
+                disabled={state === "submitting"}
+                style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "12px 0", borderRadius: "var(--radius-btn)", border: "none", backgroundColor: "var(--stamp)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 14, cursor: state === "submitting" ? "not-allowed" : "pointer", minHeight: 44, opacity: state === "submitting" ? 0.6 : 1 }}
+              >
+                <ThumbsDown size={16} weight="bold" />
+                不是
+              </button>
+            </div>
             <button
-              onClick={() => handleVote(true)}
+              onClick={() => handleVote(null)}
               disabled={state === "submitting"}
-              style={{
-                flex: 1,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                padding: "12px 0",
-                borderRadius: "var(--radius-btn)",
-                border: "none",
-                backgroundColor: "var(--moss)",
-                color: "var(--paper)",
-                fontFamily: "var(--font-heading)",
-                fontSize: 14,
-                cursor: state === "submitting" ? "not-allowed" : "pointer",
-                minHeight: 44,
-                opacity: state === "submitting" ? 0.6 : 1,
-              }}
+              style={{ width: "100%", padding: "10px 0", borderRadius: "var(--radius-btn)", border: "1px solid var(--line)", backgroundColor: "transparent", color: "var(--ink-soft)", fontFamily: "var(--font-body)", fontSize: 13, cursor: state === "submitting" ? "not-allowed" : "pointer", minHeight: 44, opacity: state === "submitting" ? 0.6 : 1 }}
             >
-              <ThumbsUp size={16} weight="bold" />
-              同意，是同一隻
-            </button>
-            <button
-              onClick={() => handleVote(false)}
-              disabled={state === "submitting"}
-              style={{
-                flex: 1,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                padding: "12px 0",
-                borderRadius: "var(--radius-btn)",
-                border: "none",
-                backgroundColor: "var(--stamp)",
-                color: "var(--paper)",
-                fontFamily: "var(--font-heading)",
-                fontSize: 14,
-                cursor: state === "submitting" ? "not-allowed" : "pointer",
-                minHeight: 44,
-                opacity: state === "submitting" ? 0.6 : 1,
-              }}
-            >
-              <ThumbsDown size={16} weight="bold" />
-              不同意
+              看不出來
             </button>
           </div>
         )}
@@ -267,7 +244,7 @@ export default function VotesPage() {
       });
   }, []);
 
-  async function handleVote(caseId: string, agree: boolean) {
+  async function handleVote(caseId: string, agree: boolean | null) {
     await fetch(`/api/votes/${caseId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -1,5 +1,5 @@
-import { createServiceSupabase } from "@/lib/supabase-server";
-import { createServerSupabase } from "@/lib/supabase-server";
+import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
+import sharp from "sharp";
 import { NextRequest, NextResponse } from "next/server";
 
 const AI_URL = process.env.AI_SERVICE_URL!;
@@ -47,12 +47,14 @@ export async function POST(request: NextRequest) {
   const species: "cat" | "dog" = best.species;
   const { box } = best;
 
-  // 3. 移除 EXIF，壓縮存到 Supabase Storage
-  const photoBytes = await file.arrayBuffer();
-  const photoPath = `sightings/${user.id}/${Date.now()}_orig.jpg`;
+  // 3. 移除 EXIF，壓縮後存到 Supabase Storage（sharp 預設不保留 metadata）
+  const rawBytes = Buffer.from(await file.arrayBuffer());
+  const strippedBytes = await sharp(rawBytes).jpeg({ quality: 85 }).toBuffer();
+  const ts = Date.now();
+  const photoPath = `sightings/${user.id}/${ts}_orig.jpg`;
   const { error: uploadErr } = await db.storage
     .from("photos")
-    .upload(photoPath, photoBytes, { contentType: "image/jpeg", upsert: false });
+    .upload(photoPath, strippedBytes, { contentType: "image/jpeg", upsert: false });
   if (uploadErr) return NextResponse.json({ error: uploadErr.message }, { status: 500 });
 
   // 4. 呼叫 AI 產生特徵碼
@@ -75,8 +77,15 @@ export async function POST(request: NextRequest) {
   const embedding: number[] = embedData.embedding;
   const modelVersion: string = embedData.model_version;
 
-  // 裁切圖佔位（TODO：實際從 AI 回傳 bytes 存入）
-  const cropPath = photoPath.replace("_orig", "_crop");
+  // 儲存 AI 裁切圖（base64 → Buffer → Storage）
+  const cropPath = `sightings/${user.id}/${ts}_crop.jpg`;
+  if (embedData.crop_b64) {
+    const cropBytes = Buffer.from(embedData.crop_b64, "base64");
+    await db.storage.from("photos").upload(cropPath, cropBytes, {
+      contentType: "image/jpeg",
+      upsert: false,
+    });
+  }
 
   // 5. 建立 sighting
   const { data: sighting, error: sightErr } = await db

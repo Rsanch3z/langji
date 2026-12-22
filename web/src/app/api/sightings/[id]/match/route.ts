@@ -46,8 +46,8 @@ export async function POST(
     similarity: candidate.similarity,
   }).eq("id", sightingId);
 
-  // 開 vote_case（confirm_match），72 小時後轉機構
-  const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+  // 開 vote_case（confirm_match），12 小時後轉機構（SPEC §5.4）
+  const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
   const { data: voteCase } = await db
     .from("vote_cases")
     .insert({

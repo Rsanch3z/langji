@@ -166,13 +166,15 @@ async def embed(
 
     buf = io.BytesIO()
     crop.save(buf, format="JPEG", quality=85)
+    buf.seek(0)
+    import base64
+    crop_b64 = base64.b64encode(buf.read()).decode()
 
     return JSONResponse({
         "embedding": vec.tolist(),
         "model_version": MODEL_VERSION,
         "embed_dim": 512,
-        "crop_size": {"w": 224, "h": 224},
-        "crop_bytes_len": buf.tell(),
+        "crop_b64": crop_b64,
     })
 
 
