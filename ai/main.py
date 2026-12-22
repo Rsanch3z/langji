@@ -1,13 +1,12 @@
 """
 浪跡 AI 服務
 POST /detect  — 偵測圖片中的貓狗，回傳種類 + 外框
-POST /embed   — 裁切後產生 512 維特徵碼
+POST /embed   — 裁切後產生 768 維特徵碼（CLIP ViT-B/32）
 GET  /health  — 模型載入狀態
 """
 
 import io
 import os
-import time
 import logging
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -18,10 +17,10 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from PIL import Image
 from transformers import (
-    AutoFeatureExtractor,
     AutoImageProcessor,
-    AutoModel,
     AutoModelForObjectDetection,
+    CLIPImageProcessor,
+    CLIPVisionModel,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -33,7 +32,7 @@ DEVICE = (
     else "cuda" if torch.cuda.is_available()
     else "cpu"
 )
-MODEL_VERSION = "pet-recognition-large-v1"
+MODEL_VERSION = "clip-vit-base-patch32-v1"
 
 # ── 全域模型物件 ──────────────────────────────────────────────
 detect_processor = None
@@ -52,14 +51,10 @@ async def lifespan(app: FastAPI):
     detect_model.eval()
     logger.info("Detection model loaded")
 
-    embed_processor = AutoFeatureExtractor.from_pretrained(
-        "open-noodle/pet-recognition-large"
-    )
-    embed_model = AutoModel.from_pretrained(
-        "open-noodle/pet-recognition-large"
-    ).to(DEVICE)
+    embed_processor = CLIPImageProcessor.from_pretrained("openai/clip-vit-base-patch32")
+    embed_model = CLIPVisionModel.from_pretrained("openai/clip-vit-base-patch32").to(DEVICE)
     embed_model.eval()
-    logger.info("Embedding model loaded")
+    logger.info("Embedding model loaded (CLIP ViT-B/32, 768-dim)")
 
     yield
     logger.info("Shutting down")
@@ -154,11 +149,8 @@ async def embed(
     with torch.no_grad():
         outputs = embed_model(**inputs)
 
-    # CLS token 或 mean pool
-    if hasattr(outputs, "last_hidden_state"):
-        vec = outputs.last_hidden_state[:, 0, :]
-    else:
-        vec = outputs.pooler_output
+    # CLIPVisionModel: pooler_output is the [CLS] projection (768-dim)
+    vec = outputs.pooler_output
 
     # L2 正規化
     vec = vec.squeeze().float().cpu().numpy()
