@@ -32,7 +32,7 @@ export default function MapPage() {
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    import("maplibre-gl").then(({ Map, NavigationControl }) => {
+    import("maplibre-gl").then(({ Map, NavigationControl, GeolocateControl }) => {
       if (!mapContainerRef.current) return;
       const map = new Map({
         container: mapContainerRef.current,
@@ -44,7 +44,18 @@ export default function MapPage() {
 
       mapRef.current = map;
       map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
-      map.on("load", () => setMapReady(true));
+
+      const geolocate = new GeolocateControl({
+        positionOptions: { enableHighAccuracy: true },
+        trackUserLocation: true,
+      });
+      map.addControl(geolocate, "bottom-right");
+
+      map.on("load", () => {
+        setMapReady(true);
+        // 地圖載入後自動嘗試定位（觸發系統彈窗）
+        geolocate.trigger();
+      });
     });
 
     return () => {
