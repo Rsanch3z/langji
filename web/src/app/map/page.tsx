@@ -235,7 +235,7 @@ export default function MapPage() {
   }, [mapReady, animals, partners, router]);
 
   return (
-    <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)", maxWidth: 390, margin: "0 auto" }}>
+    <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)" }}>
       <div style={{ flex: 1, position: "relative", overflow: "hidden", minHeight: 0 }}>
         <div ref={mapContainerRef} style={{ position: "absolute", inset: 0 }} />
 

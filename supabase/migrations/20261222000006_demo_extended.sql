@@ -50,7 +50,7 @@ on conflict (id) do nothing;
 -- ── 更多 Demo 動物（補充 10 筆，總計 20 隻）───────────────────
 insert into animals (id, species, name, status, coat_color, coat_pattern, body_size, ear_shape, ear_notch, sex, neuter_status, is_demo)
 values
-  ('00000000-0011-4000-8000-000000000011', 'cat',  '阿咪',   'active',      '三花', '三花', '小', '立耳', 'both',    'female', 'confirmed_neutered', true),
+  ('00000000-0011-4000-8000-000000000011', 'cat',  '阿咪',   'active',      '三花', '三花', '小', '立耳', 'right',   'female', 'confirmed_neutered', true),
   ('00000000-0012-4000-8000-000000000012', 'cat',  '黑白',   'active',      '黑白', '雙色', '中', '立耳', 'left',    'male',   'confirmed_neutered', true),
   ('00000000-0013-4000-8000-000000000013', 'cat',  null,     'active',      '橘',   '單色', '中', '立耳', 'none',    'male',   'possibly_intact',    true),
   ('00000000-0014-4000-8000-000000000014', 'cat',  null,     'active',      '黑',   '單色', '大', '立耳', 'none',    'unknown','unknown',           true),

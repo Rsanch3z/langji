@@ -154,8 +154,6 @@ export default function MePage() {
       display: "flex",
       flexDirection: "column",
       backgroundColor: "var(--paper)",
-      maxWidth: 390,
-      margin: "0 auto",
     }}>
       <div style={{ flex: 1, overflowY: "auto" }}>
         {loading ? (

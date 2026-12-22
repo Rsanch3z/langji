@@ -11,9 +11,9 @@ export async function POST(
 
   const { id: sightingId } = await params;
   const body = await request.json();
-  const { species, coat_color, sex, ear_notch, marks } = body;
+  const { species, coat_color, coat_pattern, body_size, sex, ear_notch, marks } = body;
 
-  if (!species || !coat_color) {
+  if (!species || !coat_color || !ear_notch) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
@@ -38,8 +38,10 @@ export async function POST(
     .insert({
       species,
       coat_color,
+      coat_pattern: coat_pattern || null,
+      body_size: body_size || null,
       sex: sex || "unknown",
-      ear_notch: ear_notch || "unclear",
+      ear_notch,
       marks: marks || null,
       status: "provisional",
       created_by: user.id,

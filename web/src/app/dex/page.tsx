@@ -165,8 +165,6 @@ export default function DexPage() {
   const [filter, setFilter] = useState<Filter>("all");
 
   const fetchDex = useCallback(() => {
-    setLoading(true);
-    setError(null);
     fetch("/api/dex")
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -196,8 +194,6 @@ export default function DexPage() {
       display: "flex",
       flexDirection: "column",
       backgroundColor: "var(--paper)",
-      maxWidth: 390,
-      margin: "0 auto",
     }}>
       {/* Header */}
       <div style={{ padding: "20px 16px 12px", flexShrink: 0 }}>

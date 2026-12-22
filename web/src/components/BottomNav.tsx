@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { MapTrifold, BookOpenText, Camera, HandHeart, UserCircle } from "@phosphor-icons/react";
 
 export default function BottomNav() {
-  const router = useRouter();
   const path = usePathname();
 
   const left = [
@@ -18,6 +18,18 @@ export default function BottomNav() {
 
   const isActive = (href: string) => path === href || (href === "/action" && path.startsWith("/leaderboard"));
 
+  const navBtn = (href: string, label: string, icon: React.ComponentType<{ size: number; color: string; weight: "fill" | "regular" }>) => {
+    const Icon = icon;
+    const active = isActive(href);
+    const color = active ? "var(--moss)" : "var(--ink-soft)";
+    return (
+      <Link key={label} href={href} prefetch style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 44, minHeight: 44, textDecoration: "none", padding: "4px 8px" }} aria-label={label}>
+        <Icon size={22} color={color} weight={active ? "fill" : "regular"} />
+        <span style={{ fontSize: 11, fontFamily: "var(--font-body)", color }}>{label}</span>
+      </Link>
+    );
+  };
+
   return (
     <div style={{
       borderTop: "1px solid var(--line)",
@@ -27,42 +39,23 @@ export default function BottomNav() {
       alignItems: "flex-end",
       padding: "10px 8px calc(10px + env(safe-area-inset-bottom))",
       flexShrink: 0,
+      position: "sticky",
+      bottom: 0,
+      zIndex: 100,
     }}>
-      {left.map(({ label, icon: Icon, href }) => {
-        const active = isActive(href);
-        const color = active ? "var(--moss)" : "var(--ink-soft)";
-        return (
-          <button key={label} onClick={() => router.push(href)}
-            style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 44, minHeight: 44, background: "none", border: "none", cursor: "pointer", padding: "4px 8px" }}
-            aria-label={label}>
-            <Icon size={22} color={color} weight={active ? "fill" : "regular"} />
-            <span style={{ fontSize: 11, fontFamily: "var(--font-body)", color }}>{label}</span>
-          </button>
-        );
-      })}
+      {left.map(({ label, icon, href }) => navBtn(href, label, icon))}
 
       {/* 拍照 FAB */}
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <button onClick={() => router.push("/capture")}
-          style={{ width: 56, height: 56, borderRadius: 999, backgroundColor: "var(--persimmon)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 4px 12px rgba(0,0,0,0.15)", marginTop: -28 }}
+        <Link href="/capture" prefetch
+          style={{ width: 56, height: 56, borderRadius: 999, backgroundColor: "var(--persimmon)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.15)", marginTop: -28 }}
           aria-label="拍下來">
           <Camera size={26} color="var(--paper)" weight="bold" />
-        </button>
+        </Link>
         <span style={{ fontSize: 11, color: "var(--persimmon)", fontFamily: "var(--font-body)", marginTop: 4 }}>拍照</span>
       </div>
 
-      {right.map(({ label, icon: Icon, href }) => {
-        const active = isActive(href);
-        const color = active ? "var(--moss)" : "var(--ink-soft)";
-        return (
-          <button key={label} onClick={() => router.push(href)}
-            style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 44, minHeight: 44, background: "none", border: "none", cursor: "pointer", padding: "4px 8px" }}
-            aria-label={label}>
-            <Icon size={22} color={color} weight={active ? "fill" : "regular"} />
-            <span style={{ fontSize: 11, fontFamily: "var(--font-body)", color }}>{label}</span>
-          </button>
-        );
-      })}
+      {right.map(({ label, icon, href }) => navBtn(href, label, icon))}
     </div>
   );
 }

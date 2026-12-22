@@ -19,7 +19,6 @@ export default function ActionPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
     fetch(`/api/leaderboard?period=${period}`)
       .then(r => r.json())
       .then(d => {
@@ -36,7 +35,7 @@ export default function ActionPage() {
   const emptyMsg = tab === "found" ? "還沒有動物被確認為 active" : "還沒有已驗證的絕育紀錄";
 
   return (
-    <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)", maxWidth: 390, margin: "0 auto" }}>
+    <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)" }}>
       {/* Header */}
       <div style={{ padding: "20px 16px 0", flexShrink: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>

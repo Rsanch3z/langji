@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, SealCheck } from "@phosphor-icons/react";
+import { CaretLeft, SealCheck } from "@phosphor-icons/react";
 
 type Species = "cat" | "dog";
-const COAT_COLORS = ["黑", "白", "黃", "棕", "灰", "虎斑", "三花", "玳瑁", "其他", "不確定"];
+
+const COAT_COLORS = ["黑", "白", "黃", "棕", "灰", "虎斑", "三花", "玳瑁", "其他"];
+const COAT_PATTERNS = ["單色", "雙色", "虎斑", "三花", "玳瑁", "不確定"];
+const BODY_SIZES = [
+  { value: "small", label: "小" },
+  { value: "medium", label: "中" },
+  { value: "large", label: "大" },
+];
 const EAR_NOTCH_OPTIONS = [
-  { value: "left", label: "左耳" },
-  { value: "right", label: "右耳" },
-  { value: "none", label: "沒有剪" },
-  { value: "unclear", label: "看不清楚" },
+  { value: "left",    label: "左耳剪" },
+  { value: "right",   label: "右耳剪" },
+  { value: "none",    label: "未剪耳" },
+  { value: "unclear", label: "看不清" },
 ];
 
 export default function NewAnimalPage() {
@@ -18,9 +25,11 @@ export default function NewAnimalPage() {
   const { sightingId } = useParams<{ sightingId: string }>();
 
   const [species, setSpecies] = useState<Species>("cat");
-  const [coatColor, setCoatColor] = useState("不確定");
+  const [coatColor, setCoatColor] = useState<string | null>(null);
+  const [coatPattern, setCoatPattern] = useState<string | null>(null);
+  const [bodySize, setBodySize] = useState<string | null>(null);
   const [sex, setSex] = useState("unknown");
-  const [earNotch, setEarNotch] = useState("unclear");
+  const [earNotch, setEarNotch] = useState<string | null>(null);
   const [marks, setMarks] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -28,13 +37,24 @@ export default function NewAnimalPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!coatColor) { setError("請選擇主要毛色"); return; }
+    if (!earNotch) { setError("請選擇剪耳狀態（這是追蹤絕育的關鍵資料）"); return; }
+
     setSubmitting(true);
     setError("");
 
     const res = await fetch(`/api/sightings/${sightingId}/new-animal`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ species, coat_color: coatColor, sex, ear_notch: earNotch, marks }),
+      body: JSON.stringify({
+        species,
+        coat_color: coatColor,
+        coat_pattern: coatPattern ?? "不確定",
+        body_size: bodySize ?? "medium",
+        sex,
+        ear_notch: earNotch,
+        marks,
+      }),
     });
     setSubmitting(false);
     if (res.ok) setDone(true);
@@ -58,17 +78,34 @@ export default function NewAnimalPage() {
     </div>
   );
 
+  const chipStyle = (selected: boolean, activeColor = "var(--moss)"): React.CSSProperties => ({
+    padding: "9px 14px",
+    borderRadius: 999,
+    fontSize: 13,
+    border: selected ? "none" : "1px solid var(--line)",
+    backgroundColor: selected ? activeColor : "var(--paper-raised)",
+    color: selected ? "var(--paper)" : "var(--ink)",
+    cursor: "pointer",
+    minHeight: 36,
+    fontFamily: "var(--font-body)",
+  });
+
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)" }}>
       <div style={{ maxWidth: 390, margin: "0 auto", padding: "0 16px 48px" }}>
         <div style={{ padding: "16px 0 8px", display: "flex", alignItems: "center", gap: 8 }}>
           <button onClick={() => router.back()} style={{ minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", background: "none", border: "none", cursor: "pointer" }}>
-            <ArrowLeft size={22} color="var(--ink)" />
+            <CaretLeft size={22} color="var(--ink)" />
           </button>
           <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>新增動物</h1>
         </div>
 
+        <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", marginBottom: 20, lineHeight: 1.6 }}>
+          填寫特徵幫助 AI 在之後的目擊中辨識牠是不是同一隻。
+        </p>
+
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+
           {/* 種類 */}
           <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
             <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>種類 *</legend>
@@ -84,12 +121,38 @@ export default function NewAnimalPage() {
 
           {/* 主要毛色 */}
           <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>主要毛色 *</legend>
+            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>
+              主要毛色 * {!coatColor && <span style={{ color: "var(--persimmon)" }}>（必選）</span>}
+            </legend>
             <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 8 }}>
               {COAT_COLORS.map(c => (
-                <button key={c} type="button" onClick={() => setCoatColor(c)}
-                  style={{ padding: "8px 14px", borderRadius: 999, fontSize: 13, border: coatColor === c ? "none" : "1px solid var(--line)", backgroundColor: coatColor === c ? "var(--persimmon)" : "var(--paper-raised)", color: coatColor === c ? "var(--paper)" : "var(--ink)", cursor: "pointer", minHeight: 36 }}>
+                <button key={c} type="button" onClick={() => setCoatColor(c)} style={chipStyle(coatColor === c, "var(--persimmon)")}>
                   {c}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          {/* 花色紋路 */}
+          <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>花色紋路</legend>
+            <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 8 }}>
+              {COAT_PATTERNS.map(p => (
+                <button key={p} type="button" onClick={() => setCoatPattern(p)} style={chipStyle(coatPattern === p)}>
+                  {p}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          {/* 體型 */}
+          <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>體型</legend>
+            <div style={{ display: "flex", gap: 8 }}>
+              {BODY_SIZES.map(({ value, label }) => (
+                <button key={value} type="button" onClick={() => setBodySize(value)}
+                  style={{ flex: 1, padding: "11px 0", borderRadius: 10, fontSize: 14, fontFamily: "var(--font-heading)", border: bodySize === value ? "none" : "1px solid var(--line)", backgroundColor: bodySize === value ? "var(--moss)" : "var(--paper-raised)", color: bodySize === value ? "var(--paper)" : "var(--ink-soft)", cursor: "pointer", minHeight: 44 }}>
+                  {label}
                 </button>
               ))}
             </div>
@@ -108,13 +171,16 @@ export default function NewAnimalPage() {
             </div>
           </fieldset>
 
-          {/* 剪耳 */}
+          {/* 剪耳（TNR 關鍵欄位） */}
           <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
-            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>剪耳 *</legend>
+            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 4 }}>
+              剪耳狀態 * {!earNotch && <span style={{ color: "var(--persimmon)" }}>（必選）</span>}
+            </legend>
+            <p style={{ fontSize: 11, color: "var(--ink-soft)", fontFamily: "var(--font-body)", marginBottom: 8 }}>剪耳是判斷流浪動物是否已絕育（TNR）的主要依據</p>
             <div style={{ display: "flex", gap: 8 }}>
               {EAR_NOTCH_OPTIONS.map(({ value, label }) => (
                 <button key={value} type="button" onClick={() => setEarNotch(value)}
-                  style={{ flex: 1, padding: "11px 0", borderRadius: 10, fontSize: 13, fontFamily: "var(--font-body)", border: earNotch === value ? "none" : "1px solid var(--line)", backgroundColor: earNotch === value ? "var(--ochre)" : "var(--paper-raised)", color: earNotch === value ? "var(--paper)" : "var(--ink-soft)", cursor: "pointer", minHeight: 44 }}>
+                  style={{ flex: 1, padding: "11px 0", borderRadius: 10, fontSize: 12, fontFamily: "var(--font-body)", border: earNotch === value ? "none" : "1px solid var(--line)", backgroundColor: earNotch === value ? "var(--ochre)" : "var(--paper-raised)", color: earNotch === value ? "var(--paper)" : "var(--ink-soft)", cursor: "pointer", minHeight: 44 }}>
                   {label}
                 </button>
               ))}
@@ -123,13 +189,13 @@ export default function NewAnimalPage() {
 
           {/* 明顯特徵 */}
           <div>
-            <label style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 8 }}>明顯特徵（選填）</label>
+            <label style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 8 }}>其他特徵（選填）</label>
             <textarea value={marks} onChange={e => setMarks(e.target.value)} rows={3}
-              placeholder="例如：左後腿有疤痕、缺一隻耳朵"
+              placeholder="例如：左後腿有疤痕、缺一隻耳朵、頸部有傷口"
               style={{ width: "100%", padding: "12px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", fontSize: 14, color: "var(--ink)", resize: "none", boxSizing: "border-box" as const, fontFamily: "var(--font-body)" }} />
           </div>
 
-          {error && <p style={{ fontSize: 13, color: "var(--persimmon)" }}>{error}</p>}
+          {error && <p style={{ fontSize: 13, color: "var(--persimmon)", padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--persimmon)" }}>{error}</p>}
 
           <button type="submit" disabled={submitting}
             style={{ padding: "15px 0", borderRadius: 10, border: "none", backgroundColor: submitting ? "var(--line)" : "var(--persimmon)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: submitting ? "not-allowed" : "pointer", minHeight: 44 }}>
