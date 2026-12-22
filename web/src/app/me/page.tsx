@@ -2,14 +2,15 @@
 
 export const dynamic = "force-dynamic";
 
-import { useEffect, useState } from "react";
-import { UserCircle, Medal } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { UserCircle, Medal, PencilSimple, Check, X } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
 
 interface Profile {
   nickname: string;
   role: string;
   show_on_leaderboard: boolean;
+  avatar_url: string | null;
 }
 
 interface Stats {
@@ -88,6 +89,12 @@ export default function MePage() {
   const [data, setData] = useState<MeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editNickname, setEditNickname] = useState("");
+  const [editAvatar, setEditAvatar] = useState<File | null>(null);
+  const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch("/api/me")
@@ -105,6 +112,41 @@ export default function MePage() {
         setLoading(false);
       });
   }, []);
+
+  function startEdit() {
+    setEditNickname(data?.profile.nickname ?? "");
+    setEditAvatar(null);
+    setEditAvatarPreview(null);
+    setEditing(true);
+  }
+
+  function handleAvatarFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setEditAvatar(file);
+    setEditAvatarPreview(URL.createObjectURL(file));
+  }
+
+  async function saveProfile() {
+    if (!editNickname.trim()) return;
+    setSaving(true);
+    const form = new FormData();
+    form.append("nickname", editNickname.trim());
+    if (editAvatar) form.append("avatar", editAvatar);
+    const res = await fetch("/api/me", { method: "PATCH", body: form });
+    if (res.ok) {
+      setData(prev => prev ? {
+        ...prev,
+        profile: {
+          ...prev.profile,
+          nickname: editNickname.trim(),
+          avatar_url: editAvatarPreview ?? prev.profile.avatar_url,
+        },
+      } : prev);
+      setEditing(false);
+    }
+    setSaving(false);
+  }
 
   return (
     <div style={{
@@ -125,15 +167,68 @@ export default function MePage() {
         ) : data ? (
           <div style={{ padding: "24px 16px 16px" }}>
             {/* 頭像 + 暱稱 */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
-              <UserCircle size={72} color="var(--ink-soft)" weight="duotone" style={{ marginBottom: 10 }} />
-              <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>
-                {data.profile.nickname}
-              </h1>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginTop: 4 }}>
-                {data.profile.role === "admin" ? "管理員" : "玩家"}
-              </span>
-            </div>
+            {editing ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24, gap: 12 }}>
+                {/* 頭像編輯 */}
+                <button onClick={() => avatarInputRef.current?.click()}
+                  style={{ width: 80, height: 80, borderRadius: 999, overflow: "hidden", border: "2px dashed var(--moss)", backgroundColor: "var(--paper-raised)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {editAvatarPreview || data.profile.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={editAvatarPreview ?? data.profile.avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : (
+                    <UserCircle size={48} color="var(--ink-soft)" weight="duotone" />
+                  )}
+                </button>
+                <input ref={avatarInputRef} type="file" accept="image/*" onChange={handleAvatarFile} style={{ display: "none" }} />
+                <p style={{ fontSize: 11, color: "var(--ink-soft)", fontFamily: "var(--font-mono)" }}>點頭像更換照片</p>
+
+                {/* 暱稱輸入 */}
+                <input
+                  value={editNickname}
+                  onChange={e => setEditNickname(e.target.value)}
+                  maxLength={20}
+                  placeholder="暱稱（最多 20 字）"
+                  style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid var(--moss)", backgroundColor: "var(--paper-raised)", fontSize: 15, color: "var(--ink)", outline: "none", boxSizing: "border-box", textAlign: "center", fontFamily: "var(--font-heading)" }}
+                />
+
+                {/* 儲存 / 取消 */}
+                <div style={{ display: "flex", gap: 10, width: "100%" }}>
+                  <button onClick={() => setEditing(false)}
+                    style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "transparent", color: "var(--ink-soft)", fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                    <X size={14} /> 取消
+                  </button>
+                  <button onClick={saveProfile} disabled={saving || !editNickname.trim()}
+                    style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: "none", backgroundColor: saving ? "var(--line)" : "var(--moss)", color: "var(--paper)", fontSize: 14, cursor: saving ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                    <Check size={14} /> {saving ? "儲存中…" : "儲存"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
+                {/* 頭像 */}
+                <div style={{ width: 72, height: 72, borderRadius: 999, overflow: "hidden", marginBottom: 10 }}>
+                  {data.profile.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={data.profile.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : (
+                    <UserCircle size={72} color="var(--ink-soft)" weight="duotone" />
+                  )}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>
+                    {data.profile.nickname}
+                  </h1>
+                  <button onClick={startEdit}
+                    style={{ padding: 6, borderRadius: 8, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", cursor: "pointer", display: "flex", alignItems: "center" }}
+                    aria-label="編輯個人資料">
+                    <PencilSimple size={14} color="var(--ink-soft)" />
+                  </button>
+                </div>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginTop: 4 }}>
+                  {data.profile.role === "admin" ? "管理員" : "玩家"}
+                </span>
+              </div>
+            )}
 
             {/* 統計列 */}
             <div style={{ display: "flex", gap: 12, marginBottom: 24 }}>

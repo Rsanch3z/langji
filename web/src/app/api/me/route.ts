@@ -1,5 +1,5 @@
 import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function GET() {
   const auth = await createServerSupabase();
@@ -11,7 +11,7 @@ export async function GET() {
   // 1. 取個人資料
   const { data: profile } = await db
     .from("profiles")
-    .select("nickname, role, show_on_leaderboard")
+    .select("nickname, role, show_on_leaderboard, avatar_path")
     .eq("id", user.id)
     .single();
 
@@ -84,11 +84,21 @@ export async function GET() {
     };
   }));
 
+  type ProfileRow = { nickname: string; role: string; show_on_leaderboard: boolean; avatar_path: string | null } | null;
+  const p = profile as ProfileRow;
+
+  let avatarUrl: string | null = null;
+  if (p?.avatar_path) {
+    const { data } = await db.storage.from("photos").createSignedUrl(p.avatar_path, 3600);
+    avatarUrl = data?.signedUrl ?? null;
+  }
+
   return NextResponse.json({
     profile: {
-      nickname: (profile as { nickname: string; role: string; show_on_leaderboard: boolean } | null)?.nickname ?? "使用者",
-      role: (profile as { nickname: string; role: string; show_on_leaderboard: boolean } | null)?.role ?? "player",
-      show_on_leaderboard: (profile as { nickname: string; role: string; show_on_leaderboard: boolean } | null)?.show_on_leaderboard ?? true,
+      nickname: p?.nickname ?? "使用者",
+      role: p?.role ?? "player",
+      show_on_leaderboard: p?.show_on_leaderboard ?? true,
+      avatar_url: avatarUrl,
     },
     stats: {
       collections_count: collectionsCount ?? 0,
@@ -99,4 +109,45 @@ export async function GET() {
     badges,
     pending_sightings: pendingWithUrls,
   });
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await createServerSupabase();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const db = createServiceSupabase();
+  const form = await request.formData();
+  const nickname = form.get("nickname") as string | null;
+  const avatarFile = form.get("avatar") as File | null;
+
+  if (!nickname && !avatarFile) {
+    return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+  }
+
+  const updates: Record<string, string> = {};
+
+  if (nickname) {
+    const trimmed = nickname.trim().slice(0, 20);
+    if (trimmed.length < 1) return NextResponse.json({ error: "暱稱不可為空" }, { status: 400 });
+    updates.nickname = trimmed;
+  }
+
+  if (avatarFile) {
+    const bytes = await avatarFile.arrayBuffer();
+    const avatarPath = `avatars/${user.id}.jpg`;
+    await db.storage.from("photos").upload(avatarPath, bytes, {
+      contentType: "image/jpeg",
+      upsert: true,
+    });
+    updates.avatar_path = avatarPath;
+  }
+
+  const { error } = await db
+    .from("profiles")
+    .update(updates)
+    .eq("id", user.id);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true });
 }
