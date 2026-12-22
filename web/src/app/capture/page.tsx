@@ -4,27 +4,31 @@ export const dynamic = "force-dynamic";
 
 import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, MapPin, Warning, ArrowLeft } from "@phosphor-icons/react";
+import { Camera, MapPin, Warning, ArrowLeft, CheckCircle } from "@phosphor-icons/react";
 
+type LocSource = "gps" | "exif";
 type LocState =
+  | { status: "idle" }
   | { status: "requesting" }
-  | { status: "ok"; lat: number; lng: number; accuracy: number; source: "gps" }
-  | { status: "denied" }   // 曾拒絕，需要去設定改
-  | { status: "error"; message: string };
+  | { status: "ok"; lat: number; lng: number; accuracy: number; source: LocSource }
+  | { status: "denied" }
+  | { status: "error" };
 
 export default function CapturePage() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [loc, setLoc] = useState<LocState>({ status: "requesting" });
+  const [loc, setLoc] = useState<LocState>({ status: "idle" });
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
+  const [uploadError, setUploadError] = useState("");
 
-  function requestLocation() {
-    if (!navigator.geolocation) {
-      setLoc({ status: "error", message: "此裝置不支援定位" });
-      return;
-    }
+  // 頁面載入時嘗試 GPS（背景執行，不擋 UI）
+  useEffect(() => {
+    tryGps();
+  }, []);
+
+  function tryGps() {
+    if (!navigator.geolocation) return;
     setLoc({ status: "requesting" });
     navigator.geolocation.getCurrentPosition(
       pos => setLoc({
@@ -35,33 +39,43 @@ export default function CapturePage() {
         source: "gps",
       }),
       (err) => {
-        // PERMISSION_DENIED = 1
-        if (err.code === 1) {
-          setLoc({ status: "denied" });
-        } else {
-          setLoc({ status: "error", message: "無法取得位置，請稍後再試" });
-        }
+        setLoc(err.code === 1 ? { status: "denied" } : { status: "error" });
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
   }
 
-  useEffect(() => { requestLocation(); }, []);
-
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setPreview(URL.createObjectURL(file));
-    setError("");
+    setUploadError("");
+
+    // 先嘗試從照片 EXIF 讀 GPS（iPhone 相機照片幾乎都有）
+    try {
+      const exifr = (await import("exifr")).default;
+      const gps = await exifr.gps(file);
+      if (gps?.latitude && gps?.longitude) {
+        setLoc({ status: "ok", lat: gps.latitude, lng: gps.longitude, accuracy: 15, source: "exif" });
+        return;
+      }
+    } catch {
+      // exifr 失敗就繼續用 GPS
+    }
+
+    // EXIF 沒有 GPS 且目前不是 ok → 嘗試瀏覽器定位
+    if (loc.status !== "ok") {
+      tryGps();
+    }
   }
 
   async function handleUpload() {
     const file = fileRef.current?.files?.[0];
-    if (!file) { setError("請先選擇照片"); return; }
-    if (loc.status !== "ok") { setError("等待定位中…"); return; }
+    if (!file) { setUploadError("請先選擇照片"); return; }
+    if (loc.status !== "ok") { setUploadError("取得位置中，請稍候再試"); return; }
 
     setUploading(true);
-    setError("");
+    setUploadError("");
 
     const form = new FormData();
     form.append("photo", file);
@@ -75,9 +89,9 @@ export default function CapturePage() {
     setUploading(false);
 
     if (!res.ok) {
-      if (data.error === "no_animal") setError("偵測不到貓或狗，請重拍");
-      else if (data.error === "AI service unavailable") setError("AI 服務離線，請稍後再試");
-      else setError(data.error || "上傳失敗");
+      if (data.error === "no_animal") setUploadError("偵測不到貓或狗，請重拍");
+      else if (data.error === "AI service unavailable") setUploadError("AI 服務離線，請稍後再試");
+      else setUploadError(data.error || "上傳失敗");
       return;
     }
 
@@ -87,6 +101,55 @@ export default function CapturePage() {
       router.push(`/capture/${data.sighting_id}/new`);
     }
   }
+
+  // 位置狀態列
+  function LocBar() {
+    if (loc.status === "ok") {
+      const label = loc.source === "exif" ? "從照片取得位置" : `GPS 定位（±${Math.round(loc.accuracy)}m）`;
+      return (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--moss)", backgroundColor: "var(--paper-raised)" }}>
+          <CheckCircle size={16} color="var(--moss)" weight="fill" />
+          <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--moss)" }}>{label}</span>
+        </div>
+      );
+    }
+    if (loc.status === "denied") {
+      return (
+        <div style={{ padding: "14px 16px", borderRadius: 12, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+            <Warning size={18} color="var(--persimmon)" />
+            <span style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>需要位置資訊</span>
+          </div>
+          <p style={{ fontSize: 12, color: "var(--ink-soft)", lineHeight: 1.8, marginBottom: 12 }}>
+            選取你用 <strong>iPhone 相機</strong>拍的照片，位置會自動帶入。<br />
+            或開啟 Safari 定位：<br />
+            網址列 <strong>AA</strong> → 網站設定 → 位置 → <strong>允許</strong>
+          </p>
+          <button onClick={tryGps}
+            style={{ width: "100%", padding: "10px 0", borderRadius: 8, border: "1px solid var(--persimmon)", backgroundColor: "transparent", color: "var(--persimmon)", fontSize: 13, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
+            重新取得定位
+          </button>
+        </div>
+      );
+    }
+    if (loc.status === "requesting") {
+      return (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)" }}>
+          <MapPin size={16} color="var(--ink-soft)" />
+          <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>取得定位中…</span>
+        </div>
+      );
+    }
+    // idle or error — 點照片後會觸發
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)" }}>
+        <MapPin size={16} color="var(--ink-soft)" />
+        <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>選取照片後自動取得位置</span>
+      </div>
+    );
+  }
+
+  const canUpload = !!preview && !uploading && loc.status === "ok";
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", flexDirection: "column" }}>
@@ -99,41 +162,8 @@ export default function CapturePage() {
       </div>
 
       <div style={{ flex: 1, padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 16, maxWidth: 390, margin: "0 auto", width: "100%" }}>
-        {/* 定位狀態 */}
-        {loc.status === "denied" ? (
-          <div style={{ padding: "16px", borderRadius: 12, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
-            <Warning size={28} color="var(--persimmon)" />
-            <p style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>位置權限被封鎖</p>
-            <p style={{ fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.8, textAlign: "left" }}>
-              <strong>iPhone Safari 開啟方式：</strong><br />
-              1. 點網址列左邊的「AA」<br />
-              2. 選「網站設定」<br />
-              3. 位置 → 允許<br />
-              4. 回到此頁點下方按鈕
-            </p>
-            <button onClick={requestLocation}
-              style={{ padding: "11px 28px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 14, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
-              重新取得定位
-            </button>
-          </div>
-        ) : loc.status === "error" ? (
-          <div style={{ padding: "16px", borderRadius: 12, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
-            <Warning size={28} color="var(--persimmon)" />
-            <p style={{ fontSize: 14, color: "var(--ink)", fontFamily: "var(--font-heading)" }}>無法取得位置</p>
-            <p style={{ fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.6 }}>{loc.message}</p>
-            <button onClick={requestLocation}
-              style={{ padding: "11px 28px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 14, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
-              重新取得定位
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: `1px solid ${loc.status === "ok" ? "var(--moss)" : "var(--line)"}`, backgroundColor: "var(--paper-raised)" }}>
-            <MapPin size={16} color={loc.status === "ok" ? "var(--moss)" : "var(--ink-soft)"} weight={loc.status === "ok" ? "fill" : "regular"} />
-            <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: loc.status === "ok" ? "var(--moss)" : "var(--ink-soft)" }}>
-              {loc.status === "requesting" ? "取得定位中…" : `定位完成（±${Math.round(loc.accuracy)}m）`}
-            </span>
-          </div>
-        )}
+        {/* 位置狀態 */}
+        <LocBar />
 
         {/* 照片預覽 / 選擇 */}
         <button onClick={() => fileRef.current?.click()}
@@ -154,15 +184,15 @@ export default function CapturePage() {
         <input ref={fileRef} type="file" accept="image/*" capture="environment"
           onChange={handleFileChange} style={{ display: "none" }} />
 
-        {error && (
+        {uploadError && (
           <div style={{ padding: "12px 14px", borderRadius: 10, border: "1px solid var(--persimmon)", backgroundColor: "var(--paper-raised)", display: "flex", alignItems: "center", gap: 8 }}>
             <Warning size={16} color="var(--persimmon)" />
-            <p style={{ fontSize: 13, color: "var(--persimmon)" }}>{error}</p>
+            <p style={{ fontSize: 13, color: "var(--persimmon)" }}>{uploadError}</p>
           </div>
         )}
 
-        <button onClick={handleUpload} disabled={!preview || uploading || loc.status !== "ok"}
-          style={{ padding: "15px 0", borderRadius: 10, border: "none", backgroundColor: (!preview || uploading || loc.status !== "ok") ? "var(--line)" : "var(--persimmon)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: (!preview || uploading) ? "not-allowed" : "pointer", minHeight: 44 }}>
+        <button onClick={handleUpload} disabled={!canUpload}
+          style={{ padding: "15px 0", borderRadius: 10, border: "none", backgroundColor: canUpload ? "var(--persimmon)" : "var(--line)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: canUpload ? "pointer" : "not-allowed", minHeight: 44 }}>
           {uploading ? "AI 分析中…" : "確認上傳"}
         </button>
 
