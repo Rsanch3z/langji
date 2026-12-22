@@ -1,0 +1,617 @@
+"use client";
+
+export const dynamic = "force-dynamic";
+
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Cat, Dog, WarningCircle, PawPrint, X, Check } from "@phosphor-icons/react";
+
+interface OrgAnimal {
+  id: string;
+  species: "cat" | "dog";
+  name: string | null;
+  status: string;
+  coat_color: string;
+  ear_notch: string;
+  neuter_status: string;
+  sex: string;
+  lat: number | null;
+  lng: number | null;
+  sighting_count: number;
+  latest_sighting_at: string | null;
+}
+
+type SpeciesFilter = "all" | "cat" | "dog";
+type EarNotchFilter = "all" | "left" | "right" | "none" | "unclear";
+
+const EAR_NOTCH_LABEL: Record<string, string> = {
+  left: "左耳剪",
+  right: "右耳剪",
+  none: "未剪耳",
+  unclear: "不明",
+};
+
+const EAR_NOTCH_COLOR: Record<string, string> = {
+  left: "var(--ochre)",
+  right: "var(--moss)",
+  none: "var(--persimmon)",
+  unclear: "var(--ink-soft)",
+};
+
+const NEUTER_LABEL: Record<string, string> = {
+  confirmed_neutered: "已絕育",
+  confirmed_intact: "未絕育",
+  possibly_intact: "可能未絕育",
+  unknown: "不明",
+};
+
+const NEUTER_COLOR: Record<string, string> = {
+  confirmed_neutered: "var(--moss)",
+  confirmed_intact: "var(--persimmon)",
+  possibly_intact: "var(--ochre)",
+  unknown: "var(--ink-soft)",
+};
+
+const SEX_LABEL: Record<string, string> = {
+  male: "公",
+  female: "母",
+  unknown: "不明",
+};
+
+function OrgTopNav() {
+  const path = usePathname();
+  const links = [
+    { href: "/org", label: "概覽" },
+    { href: "/org/animals", label: "動物管理" },
+  ];
+  return (
+    <div style={{
+      display: "flex",
+      alignItems: "center",
+      gap: 0,
+      padding: "0 16px",
+      borderBottom: "1px solid var(--line)",
+      backgroundColor: "var(--paper-raised)",
+      flexShrink: 0,
+    }}>
+      {links.map(({ href, label }) => {
+        const active = path === href;
+        return (
+          <Link
+            key={href}
+            href={href}
+            prefetch
+            style={{
+              padding: "14px 16px",
+              fontFamily: "var(--font-body)",
+              fontSize: 14,
+              color: active ? "var(--ochre)" : "var(--ink-soft)",
+              textDecoration: "none",
+              borderBottom: active ? "2px solid var(--ochre)" : "2px solid transparent",
+              marginBottom: -1,
+            }}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function Badge({ label, color }: { label: string; color: string }) {
+  return (
+    <span style={{
+      display: "inline-block",
+      padding: "2px 8px",
+      borderRadius: 999,
+      fontSize: 11,
+      fontFamily: "var(--font-mono)",
+      backgroundColor: color + "22",
+      color: color,
+      border: `1px solid ${color}44`,
+    }}>
+      {label}
+    </span>
+  );
+}
+
+function EditDrawer({
+  animal,
+  onClose,
+  onSaved,
+}: {
+  animal: OrgAnimal;
+  onClose: () => void;
+  onSaved: (updated: Partial<OrgAnimal>) => void;
+}) {
+  const [name, setName] = useState(animal.name ?? "");
+  const [neuterStatus, setNeuterStatus] = useState(animal.neuter_status);
+  const [earNotch, setEarNotch] = useState(animal.ear_notch);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSave() {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/org/animals/${animal.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim() || null,
+          neuter_status: neuterStatus,
+          ear_notch: earNotch,
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setError((d as { error?: string }).error ?? "儲存失敗");
+        setSaving(false);
+        return;
+      }
+      onSaved({ name: name.trim() || null, neuter_status: neuterStatus, ear_notch: earNotch });
+    } catch {
+      setError("網路錯誤，請再試一次");
+      setSaving(false);
+    }
+  }
+
+  const earNotchOptions: Array<{ value: string; label: string }> = [
+    { value: "left", label: "左耳剪" },
+    { value: "right", label: "右耳剪" },
+    { value: "none", label: "未剪耳" },
+    { value: "unclear", label: "不明" },
+  ];
+
+  const neuterOptions: Array<{ value: string; label: string }> = [
+    { value: "confirmed_neutered", label: "已確認絕育" },
+    { value: "confirmed_intact", label: "確認未絕育" },
+    { value: "possibly_intact", label: "可能未絕育" },
+    { value: "unknown", label: "不明" },
+  ];
+
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    padding: "10px 12px",
+    borderRadius: 10,
+    border: "1px solid var(--line)",
+    backgroundColor: "var(--paper)",
+    fontSize: 14,
+    color: "var(--ink)",
+    outline: "none",
+    boxSizing: "border-box",
+    fontFamily: "var(--font-body)",
+  };
+
+  return (
+    <div style={{
+      borderTop: "1px solid var(--line)",
+      backgroundColor: "var(--paper-raised)",
+      padding: "16px",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+        <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+          編輯動物資料
+        </span>
+        <button
+          onClick={onClose}
+          style={{
+            padding: 6,
+            borderRadius: 8,
+            border: "1px solid var(--line)",
+            backgroundColor: "transparent",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+          }}
+          aria-label="關閉"
+        >
+          <X size={14} color="var(--ink-soft)" />
+        </button>
+      </div>
+
+      {/* Name */}
+      <div style={{ marginBottom: 12 }}>
+        <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
+          名稱
+        </label>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="輸入名稱（選填）"
+          maxLength={30}
+          style={inputStyle}
+        />
+      </div>
+
+      {/* Ear Notch chips */}
+      <div style={{ marginBottom: 12 }}>
+        <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 8 }}>
+          耳剪標記
+        </label>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {earNotchOptions.map(({ value, label }) => {
+            const active = earNotch === value;
+            const color = EAR_NOTCH_COLOR[value] ?? "var(--ink-soft)";
+            return (
+              <button
+                key={value}
+                onClick={() => setEarNotch(value)}
+                style={{
+                  padding: "6px 14px",
+                  borderRadius: 999,
+                  border: `1px solid ${active ? color : "var(--line)"}`,
+                  backgroundColor: active ? color + "22" : "transparent",
+                  color: active ? color : "var(--ink-soft)",
+                  fontFamily: "var(--font-body)",
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Neuter status dropdown */}
+      <div style={{ marginBottom: 16 }}>
+        <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
+          絕育狀態
+        </label>
+        <select
+          value={neuterStatus}
+          onChange={(e) => setNeuterStatus(e.target.value)}
+          style={{
+            ...inputStyle,
+            appearance: "none" as const,
+            backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%23888' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E\")",
+            backgroundRepeat: "no-repeat",
+            backgroundPosition: "right 12px center",
+            paddingRight: 36,
+          }}
+        >
+          {neuterOptions.map(({ value, label }) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </div>
+
+      {error && (
+        <p style={{
+          fontSize: 12,
+          color: "var(--persimmon)",
+          fontFamily: "var(--font-body)",
+          marginBottom: 12,
+          padding: "8px 12px",
+          borderRadius: 8,
+          border: "1px solid var(--persimmon)",
+          backgroundColor: "var(--paper)",
+        }}>
+          {error}
+        </p>
+      )}
+
+      <button
+        onClick={handleSave}
+        disabled={saving}
+        style={{
+          width: "100%",
+          padding: "12px 0",
+          borderRadius: 10,
+          border: "none",
+          backgroundColor: saving ? "var(--line)" : "var(--ochre)",
+          color: "var(--paper)",
+          fontFamily: "var(--font-heading)",
+          fontSize: 15,
+          cursor: saving ? "not-allowed" : "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
+        }}
+      >
+        <Check size={14} />
+        {saving ? "儲存中…" : "儲存"}
+      </button>
+    </div>
+  );
+}
+
+function AnimalRow({
+  animal,
+  expanded,
+  onToggle,
+  onSaved,
+}: {
+  animal: OrgAnimal;
+  expanded: boolean;
+  onToggle: () => void;
+  onSaved: (id: string, updated: Partial<OrgAnimal>) => void;
+}) {
+  const displayName = animal.name ?? "未命名";
+  const latLng = animal.lat != null && animal.lng != null
+    ? `${animal.lat.toFixed(5)}, ${animal.lng.toFixed(5)}`
+    : "位置不明";
+
+  return (
+    <div style={{
+      borderRadius: 12,
+      border: `1px solid ${expanded ? "var(--ochre)" : "var(--line)"}`,
+      backgroundColor: "var(--paper-raised)",
+      overflow: "hidden",
+      marginBottom: 10,
+    }}>
+      {/* Row content */}
+      <button
+        onClick={onToggle}
+        style={{
+          display: "flex",
+          alignItems: "flex-start",
+          gap: 12,
+          padding: "12px 14px",
+          width: "100%",
+          background: "none",
+          border: "none",
+          cursor: "pointer",
+          textAlign: "left",
+        }}
+      >
+        {/* Species icon */}
+        <div style={{
+          width: 36,
+          height: 36,
+          borderRadius: 10,
+          backgroundColor: animal.species === "cat" ? "var(--ochre)" + "22" : "var(--moss)" + "22",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}>
+          {animal.species === "cat"
+            ? <Cat size={18} color="var(--ochre)" weight="fill" />
+            : <Dog size={18} color="var(--moss)" weight="fill" />
+          }
+        </div>
+
+        {/* Info */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
+            <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+              {displayName}
+            </span>
+            <Badge label={EAR_NOTCH_LABEL[animal.ear_notch] ?? animal.ear_notch} color={EAR_NOTCH_COLOR[animal.ear_notch] ?? "var(--ink-soft)"} />
+            <Badge label={NEUTER_LABEL[animal.neuter_status] ?? animal.neuter_status} color={NEUTER_COLOR[animal.neuter_status] ?? "var(--ink-soft)"} />
+          </div>
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", marginBottom: 2 }}>
+            {SEX_LABEL[animal.sex] ?? animal.sex} · {animal.coat_color} · {animal.sighting_count} 次目擊
+          </p>
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)" }}>
+            📍 {latLng}
+          </p>
+        </div>
+
+        {/* Expand indicator */}
+        <span style={{
+          fontFamily: "var(--font-mono)",
+          fontSize: 12,
+          color: "var(--ochre)",
+          flexShrink: 0,
+          marginTop: 2,
+          transform: expanded ? "rotate(180deg)" : "none",
+          transition: "transform 0.2s",
+          display: "inline-block",
+        }}>
+          ▾
+        </span>
+      </button>
+
+      {/* Edit drawer (inline expand) */}
+      {expanded && (
+        <EditDrawer
+          animal={animal}
+          onClose={onToggle}
+          onSaved={(updated) => onSaved(animal.id, updated)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function OrgAnimalsPage() {
+  const router = useRouter();
+  const [animals, setAnimals] = useState<OrgAnimal[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [speciesFilter, setSpeciesFilter] = useState<SpeciesFilter>("all");
+  const [earNotchFilter, setEarNotchFilter] = useState<EarNotchFilter>("all");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const fetchAnimals = useCallback(() => {
+    const params = new URLSearchParams();
+    if (speciesFilter !== "all") params.set("species", speciesFilter);
+    if (earNotchFilter !== "all") params.set("ear_notch", earNotchFilter);
+
+    const url = `/api/org/animals${params.toString() ? "?" + params.toString() : ""}`;
+
+    fetch(url)
+      .then((r) => {
+        if (r.status === 403) {
+          router.replace("/dex");
+          return null;
+        }
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((d) => {
+        if (!d) return;
+        setAnimals((d as { animals: OrgAnimal[] }).animals ?? []);
+        setLoading(false);
+      })
+      .catch((e: Error) => {
+        setError(e.message);
+        setLoading(false);
+      });
+  }, [speciesFilter, earNotchFilter, router]);
+
+  useEffect(() => {
+    fetchAnimals();
+  }, [fetchAnimals]);
+
+  function handleSaved(id: string, updated: Partial<OrgAnimal>) {
+    setAnimals((prev) => prev.map((a) => a.id === id ? { ...a, ...updated } : a));
+    setExpandedId(null);
+  }
+
+  const speciesOptions: Array<{ value: SpeciesFilter; label: string }> = [
+    { value: "all", label: "全部" },
+    { value: "cat", label: "貓" },
+    { value: "dog", label: "狗" },
+  ];
+
+  const earOptions: Array<{ value: EarNotchFilter; label: string }> = [
+    { value: "all", label: "全部" },
+    { value: "left", label: "左耳剪" },
+    { value: "right", label: "右耳剪" },
+    { value: "none", label: "未剪耳" },
+    { value: "unclear", label: "不明" },
+  ];
+
+  return (
+    <div style={{
+      height: "100dvh",
+      display: "flex",
+      flexDirection: "column",
+      backgroundColor: "var(--paper)",
+    }}>
+      {/* Header */}
+      <div style={{
+        padding: "20px 16px 12px",
+        flexShrink: 0,
+      }}>
+        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>
+          機構後台
+        </h1>
+      </div>
+
+      {/* Top Nav */}
+      <OrgTopNav />
+
+      {/* Filter bar */}
+      <div style={{ padding: "12px 16px 8px", flexShrink: 0 }}>
+        {/* Species filter */}
+        <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+          {speciesOptions.map(({ value, label }) => {
+            const active = speciesFilter === value;
+            return (
+              <button
+                key={value}
+                onClick={() => { setLoading(true); setExpandedId(null); setSpeciesFilter(value); }}
+                style={{
+                  padding: "5px 14px",
+                  borderRadius: 999,
+                  border: `1px solid ${active ? "var(--ochre)" : "var(--line)"}`,
+                  backgroundColor: active ? "var(--ochre)" : "transparent",
+                  color: active ? "var(--paper)" : "var(--ink-soft)",
+                  fontFamily: "var(--font-body)",
+                  fontSize: 12,
+                  cursor: "pointer",
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Ear notch filter */}
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {earOptions.map(({ value, label }) => {
+            const active = earNotchFilter === value;
+            return (
+              <button
+                key={value}
+                onClick={() => { setLoading(true); setExpandedId(null); setEarNotchFilter(value); }}
+                style={{
+                  padding: "4px 12px",
+                  borderRadius: 999,
+                  border: `1px solid ${active ? "var(--ochre)" : "var(--line)"}`,
+                  backgroundColor: active ? "var(--ochre)" + "22" : "transparent",
+                  color: active ? "var(--ochre)" : "var(--ink-soft)",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 11,
+                  cursor: "pointer",
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Animal list */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "8px 16px 32px" }}>
+        {loading ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} style={{
+                height: 80,
+                borderRadius: 12,
+                border: "1px solid var(--line)",
+                backgroundColor: "var(--paper-raised)",
+                opacity: 0.5,
+              }} />
+            ))}
+          </div>
+        ) : error ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 0", textAlign: "center" }}>
+            <WarningCircle size={40} color="var(--persimmon)" weight="duotone" />
+            <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>{error}</p>
+            <button
+              onClick={() => { setLoading(true); setError(null); fetchAnimals(); }}
+              style={{
+                padding: "8px 20px",
+                borderRadius: 10,
+                border: "1px solid var(--persimmon)",
+                backgroundColor: "transparent",
+                color: "var(--persimmon)",
+                fontFamily: "var(--font-body)",
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              再試一次
+            </button>
+          </div>
+        ) : animals.length === 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 0", textAlign: "center" }}>
+            <PawPrint size={40} color="var(--ink-soft)" weight="duotone" />
+            <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>
+              沒有符合條件的動物
+            </p>
+          </div>
+        ) : (
+          <div>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginBottom: 10 }}>
+              共 {animals.length} 筆（上限 100）
+            </p>
+            {animals.map((animal) => (
+              <AnimalRow
+                key={animal.id}
+                animal={animal}
+                expanded={expandedId === animal.id}
+                onToggle={() => setExpandedId(expandedId === animal.id ? null : animal.id)}
+                onSaved={handleSaved}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

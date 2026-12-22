@@ -1,0 +1,111 @@
+import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
+import { NextRequest, NextResponse } from "next/server";
+
+export async function GET(request: NextRequest) {
+  // 1. Verify user is authenticated
+  const auth = await createServerSupabase();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const db = createServiceSupabase();
+
+  // 2. Check role
+  const { data: profile } = await db
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile || !["org", "admin"].includes(profile.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // 3. Parse query params for filtering
+  const { searchParams } = new URL(request.url);
+  const speciesFilter = searchParams.get("species");
+  const earNotchFilter = searchParams.get("ear_notch");
+  const neuterStatusFilter = searchParams.get("neuter_status");
+
+  const VALID_SPECIES = ["cat", "dog"];
+  const VALID_EAR_NOTCH = ["left", "right", "none", "unclear"];
+  const VALID_NEUTER_STATUS = ["confirmed_neutered", "confirmed_intact", "possibly_intact", "unknown"];
+
+  // 4. Build query
+  let query = db
+    .from("animals")
+    .select("id, species, name, status, coat_color, ear_notch, neuter_status, sex, created_at")
+    .in("status", ["active", "provisional"])
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (speciesFilter && VALID_SPECIES.includes(speciesFilter)) {
+    query = query.eq("species", speciesFilter);
+  }
+  if (earNotchFilter && VALID_EAR_NOTCH.includes(earNotchFilter)) {
+    query = query.eq("ear_notch", earNotchFilter);
+  }
+  if (neuterStatusFilter && VALID_NEUTER_STATUS.includes(neuterStatusFilter)) {
+    query = query.eq("neuter_status", neuterStatusFilter);
+  }
+
+  const { data: animals, error: animalsErr } = await query;
+
+  if (animalsErr) {
+    console.error("org/animals query error:", animalsErr);
+    return NextResponse.json({ error: "Query failed" }, { status: 500 });
+  }
+
+  if (!animals || animals.length === 0) {
+    return NextResponse.json({ animals: [] });
+  }
+
+  // 5. For each animal, get latest confirmed sighting lat/lng and sighting count
+  const animalIds = animals.map((a) => a.id);
+
+  // Get sighting counts
+  const { data: sightingCounts } = await db
+    .from("sightings")
+    .select("animal_id")
+    .in("animal_id", animalIds)
+    .eq("status", "confirmed");
+
+  const countMap = new Map<string, number>();
+  for (const s of sightingCounts ?? []) {
+    countMap.set(s.animal_id, (countMap.get(s.animal_id) ?? 0) + 1);
+  }
+
+  // Get latest sighting per animal (exact lat/lng, NOT snapped)
+  const { data: latestSightings } = await db
+    .from("sightings")
+    .select("animal_id, lat, lng, taken_at")
+    .in("animal_id", animalIds)
+    .eq("status", "confirmed")
+    .order("taken_at", { ascending: false });
+
+  const latestMap = new Map<string, { lat: number; lng: number; taken_at: string }>();
+  for (const s of latestSightings ?? []) {
+    if (!latestMap.has(s.animal_id)) {
+      latestMap.set(s.animal_id, { lat: s.lat, lng: s.lng, taken_at: s.taken_at });
+    }
+  }
+
+  const result = animals.map((a) => {
+    const latest = latestMap.get(a.id);
+    return {
+      id: a.id,
+      species: a.species,
+      name: a.name,
+      status: a.status,
+      coat_color: a.coat_color,
+      ear_notch: a.ear_notch,
+      neuter_status: a.neuter_status,
+      sex: a.sex,
+      lat: latest?.lat ?? null,
+      lng: latest?.lng ?? null,
+      sighting_count: countMap.get(a.id) ?? 0,
+      latest_sighting_at: latest?.taken_at ?? null,
+    };
+  });
+
+  return NextResponse.json({ animals: result });
+}
