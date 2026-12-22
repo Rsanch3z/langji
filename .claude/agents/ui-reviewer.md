@@ -9,7 +9,7 @@ model: sonnet
 
 **程式碼檢查**
 
-1. 搜尋寫死的色碼（`#` 開頭、`rgb(`）和 Tailwind 預設色名（例如 `bg-blue-500`、`text-gray-400`），tokens 檔案除外。
+1. 搜尋寫死的色碼（`#` 開頭、`rgb(`）、寫死的 px 字級與間距，tokens 檔案除外。所有樣式值都要用 `var(--*)`。
 2. 確認圖示只來自 `@phosphor-icons/react`，且都在第 16.5 節對照表中。
 3. 搜尋 Emoji、英文介面文字、未放在 `web/lib/copy.ts` 的文字。
 4. 確認每個頁面都有載入中、沒有資料、錯誤、AI 暫停四種狀態。
