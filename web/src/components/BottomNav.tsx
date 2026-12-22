@@ -1,20 +1,22 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { MapPin, BookOpen, Camera, Trophy, User } from "@phosphor-icons/react";
+import { MapPin, BookOpen, Camera, HandHeart, User } from "@phosphor-icons/react";
 
 export default function BottomNav() {
   const router = useRouter();
   const path = usePathname();
 
-  const items = [
+  const left = [
     { label: "地圖", icon: MapPin, href: "/map" },
     { label: "圖鑑", icon: BookOpen, href: "/home" },
   ];
   const right = [
-    { label: "排行", icon: Trophy, href: "/leaderboard" },
+    { label: "行動", icon: HandHeart, href: "/action" },
     { label: "我的", icon: User, href: "/me" },
   ];
+
+  const isActive = (href: string) => path === href || (href === "/action" && path.startsWith("/leaderboard"));
 
   return (
     <div style={{
@@ -26,8 +28,8 @@ export default function BottomNav() {
       padding: "10px 8px calc(10px + env(safe-area-inset-bottom))",
       flexShrink: 0,
     }}>
-      {items.map(({ label, icon: Icon, href }) => {
-        const active = path === href;
+      {left.map(({ label, icon: Icon, href }) => {
+        const active = isActive(href);
         const color = active ? "var(--moss)" : "var(--ink-soft)";
         return (
           <button key={label} onClick={() => router.push(href)}
@@ -50,7 +52,7 @@ export default function BottomNav() {
       </div>
 
       {right.map(({ label, icon: Icon, href }) => {
-        const active = path === href;
+        const active = isActive(href);
         const color = active ? "var(--moss)" : "var(--ink-soft)";
         return (
           <button key={label} onClick={() => router.push(href)}
