@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { MapTrifold, BookOpen, Camera, HandHeart, User } from "@phosphor-icons/react";
+import { MapTrifold, BookOpenText, Camera, HandHeart, UserCircle } from "@phosphor-icons/react";
 
 export default function BottomNav() {
   const router = useRouter();
@@ -9,11 +9,11 @@ export default function BottomNav() {
 
   const left = [
     { label: "地圖", icon: MapTrifold, href: "/map" },
-    { label: "圖鑑", icon: BookOpen, href: "/home" },
+    { label: "圖鑑", icon: BookOpenText, href: "/dex" },
   ];
   const right = [
     { label: "行動", icon: HandHeart, href: "/action" },
-    { label: "我的", icon: User, href: "/me" },
+    { label: "我的", icon: UserCircle, href: "/me" },
   ];
 
   const isActive = (href: string) => path === href || (href === "/action" && path.startsWith("/leaderboard"));
