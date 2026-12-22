@@ -1,7 +1,7 @@
 """
 浪跡 AI 服務
 POST /detect  — 偵測圖片中的貓狗，回傳種類 + 外框
-POST /embed   — 裁切後產生 768 維特徵碼（CLIP ViT-B/32）
+POST /embed   — 裁切後產生 512 維特徵碼（open-noodle/pet-recognition-large）
 GET  /health  — 模型載入狀態
 """
 
@@ -18,9 +18,8 @@ from fastapi.responses import JSONResponse
 from PIL import Image
 from transformers import (
     AutoImageProcessor,
+    AutoModel,
     AutoModelForObjectDetection,
-    CLIPImageProcessor,
-    CLIPVisionModel,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -32,7 +31,7 @@ DEVICE = (
     else "cuda" if torch.cuda.is_available()
     else "cpu"
 )
-MODEL_VERSION = "clip-vit-base-patch32-v1"
+MODEL_VERSION = "pet-recognition-large-v1"
 
 # ── 全域模型物件 ──────────────────────────────────────────────
 detect_processor = None
@@ -49,12 +48,14 @@ async def lifespan(app: FastAPI):
     detect_processor = AutoImageProcessor.from_pretrained("hustvl/yolos-tiny")
     detect_model = AutoModelForObjectDetection.from_pretrained("hustvl/yolos-tiny").to(DEVICE)
     detect_model.eval()
-    logger.info("Detection model loaded")
+    logger.info("Detection model loaded (yolos-tiny)")
 
-    embed_processor = CLIPImageProcessor.from_pretrained("openai/clip-vit-base-patch32")
-    embed_model = CLIPVisionModel.from_pretrained("openai/clip-vit-base-patch32").to(DEVICE)
+    # SPEC 7.2: open-noodle/pet-recognition-large
+    # DINOv2-large backbone + linear projection → 512-dim L2-normalized
+    embed_processor = AutoImageProcessor.from_pretrained("open-noodle/pet-recognition-large")
+    embed_model = AutoModel.from_pretrained("open-noodle/pet-recognition-large").to(DEVICE)
     embed_model.eval()
-    logger.info("Embedding model loaded (CLIP ViT-B/32, 768-dim)")
+    logger.info("Embedding model loaded (pet-recognition-large, 512-dim)")
 
     yield
     logger.info("Shutting down")
@@ -71,8 +72,25 @@ def check_key(x_api_key: str | None):
 
 
 def load_image(data: bytes) -> Image.Image:
-    img = Image.open(io.BytesIO(data)).convert("RGB")
-    return img
+    return Image.open(io.BytesIO(data)).convert("RGB")
+
+
+def embed_crop(crop: Image.Image) -> np.ndarray:
+    """裁切圖 → 512-dim L2-normalized embedding（SPEC 7.2）。"""
+    inputs = embed_processor(images=crop, return_tensors="pt").to(DEVICE)
+    with torch.no_grad():
+        outputs = embed_model(**inputs)
+
+    # DINOv2-based: pooler_output if available, else CLS token
+    if hasattr(outputs, "pooler_output") and outputs.pooler_output is not None:
+        vec = outputs.pooler_output.squeeze(0)
+    else:
+        vec = outputs.last_hidden_state[:, 0, :].squeeze(0)
+
+    vec = vec.float().cpu().numpy()
+    # L2 正規化（模型輸出已正規化，再做一次確保數值穩定）
+    norm = np.linalg.norm(vec)
+    return vec / (norm + 1e-8)
 
 
 # ── /health ──────────────────────────────────────────────────
@@ -82,6 +100,7 @@ def health():
         "status": "ok" if detect_model and embed_model else "loading",
         "device": DEVICE,
         "model_version": MODEL_VERSION,
+        "embed_dim": 512,
     }
 
 
@@ -105,9 +124,7 @@ async def detect(
     )[0]
 
     detections = []
-    for score, label, box in zip(
-        results["scores"], results["labels"], results["boxes"]
-    ):
+    for score, label, box in zip(results["scores"], results["labels"], results["boxes"]):
         label_id = label.item()
         if label_id not in COCO_LABELS:
             continue
@@ -135,7 +152,7 @@ async def embed(
     check_key(x_api_key)
     img = load_image(await file.read())
 
-    # 裁切動物區域（加 10% padding）
+    # 裁切動物區域（加 10% padding），縮放到 224x224（SPEC 7.2）
     w, h = img.size
     pad_x = (x2 - x1) * 0.1
     pad_y = (y2 - y1) * 0.1
@@ -145,27 +162,17 @@ async def embed(
     ))
     crop = crop.resize((224, 224), Image.LANCZOS)
 
-    inputs = embed_processor(images=crop, return_tensors="pt").to(DEVICE)
-    with torch.no_grad():
-        outputs = embed_model(**inputs)
+    vec = embed_crop(crop)
 
-    # CLIPVisionModel: pooler_output is the [CLS] projection (768-dim)
-    vec = outputs.pooler_output
-
-    # L2 正規化
-    vec = vec.squeeze().float().cpu().numpy()
-    vec = vec / (np.linalg.norm(vec) + 1e-8)
-
-    # 裁切圖轉 base64 供存儲
     buf = io.BytesIO()
     crop.save(buf, format="JPEG", quality=85)
-    crop_bytes = buf.getvalue()
 
     return JSONResponse({
         "embedding": vec.tolist(),
         "model_version": MODEL_VERSION,
+        "embed_dim": 512,
         "crop_size": {"w": 224, "h": 224},
-        "crop_bytes_len": len(crop_bytes),
+        "crop_bytes_len": buf.tell(),
     })
 
 
