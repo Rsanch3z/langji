@@ -1,0 +1,113 @@
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase";
+import { SealCheck, PawPrint } from "@phosphor-icons/react";
+
+type Mode = "login" | "register";
+
+export default function LoginPage() {
+  const [mode, setMode] = useState<Mode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const supabase = createClient();
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setMessage("");
+
+    if (mode === "register") {
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${location.origin}/api/auth/callback` },
+      });
+      if (signUpError) { setError(signUpError.message); setLoading(false); return; }
+
+      if (data.user) {
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .insert({ id: data.user.id, nickname: nickname.trim() || email.split("@")[0] });
+        if (profileError && profileError.code !== "23505") {
+          setError(profileError.message); setLoading(false); return;
+        }
+      }
+      setMessage("請到信箱點擊確認連結後即可登入");
+    } else {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signInError) { setError("帳號或密碼不正確"); setLoading(false); return; }
+      window.location.href = "/capture";
+    }
+    setLoading(false);
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px" }}>
+      <div style={{ width: "100%", maxWidth: 360 }}>
+        {/* Logo */}
+        <div style={{ textAlign: "center", marginBottom: 40 }}>
+          <div style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: "var(--moss)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+            <PawPrint size={32} color="var(--paper)" weight="fill" />
+          </div>
+          <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 28, color: "var(--ink)" }}>浪跡</h1>
+          <p style={{ fontSize: 13, color: "var(--ink-soft)", marginTop: 4 }}>每一隻浪浪的長期紀錄</p>
+        </div>
+
+        {/* Tab */}
+        <div style={{ display: "flex", borderRadius: 10, border: "1px solid var(--line)", overflow: "hidden", marginBottom: 24 }}>
+          {(["login", "register"] as Mode[]).map(m => (
+            <button key={m} onClick={() => { setMode(m); setError(""); setMessage(""); }}
+              style={{ flex: 1, padding: "11px 0", fontSize: 14, fontFamily: "var(--font-heading)", border: "none", cursor: "pointer", backgroundColor: mode === m ? "var(--moss)" : "var(--paper-raised)", color: mode === m ? "var(--paper)" : "var(--ink-soft)" }}>
+              {m === "login" ? "登入" : "註冊"}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {mode === "register" && (
+            <div>
+              <label style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-mono)", display: "block", marginBottom: 6 }}>暱稱</label>
+              <input value={nickname} onChange={e => setNickname(e.target.value)}
+                placeholder="你的暱稱"
+                style={{ width: "100%", padding: "12px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", fontSize: 15, color: "var(--ink)", outline: "none", boxSizing: "border-box" }} />
+            </div>
+          )}
+          <div>
+            <label style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-mono)", display: "block", marginBottom: 6 }}>Email</label>
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required
+              placeholder="your@email.com"
+              style={{ width: "100%", padding: "12px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", fontSize: 15, color: "var(--ink)", outline: "none", boxSizing: "border-box" }} />
+          </div>
+          <div>
+            <label style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-mono)", display: "block", marginBottom: 6 }}>密碼</label>
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
+              placeholder="至少 6 個字元"
+              style={{ width: "100%", padding: "12px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", fontSize: 15, color: "var(--ink)", outline: "none", boxSizing: "border-box" }} />
+          </div>
+
+          {error && (
+            <p style={{ fontSize: 13, color: "var(--persimmon)", padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--persimmon)" }}>{error}</p>
+          )}
+          {message && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--moss)" }}>
+              <SealCheck size={16} color="var(--moss)" weight="fill" />
+              <p style={{ fontSize: 13, color: "var(--moss)" }}>{message}</p>
+            </div>
+          )}
+
+          <button type="submit" disabled={loading}
+            style={{ marginTop: 4, padding: "14px 0", borderRadius: 10, border: "none", backgroundColor: loading ? "var(--line)" : "var(--persimmon)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: loading ? "not-allowed" : "pointer", minHeight: 44 }}>
+            {loading ? "處理中…" : mode === "login" ? "登入" : "建立帳號"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

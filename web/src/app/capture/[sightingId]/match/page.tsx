@@ -1,0 +1,169 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter, useParams } from "next/navigation";
+import { ArrowLeft, MapPin, ThumbsUp, Clock } from "@phosphor-icons/react";
+
+interface Candidate {
+  animal_id: string;
+  rank: number;
+  similarity: number;
+  nearby: boolean;
+  species: "cat" | "dog";
+  silhouette_key: string;
+}
+
+type PageState = "selecting" | "pending";
+
+const SIM_LABEL: Record<string, string> = {
+  high: "很像", mid: "有點像", low: "不太像",
+};
+function simLevel(s: number) {
+  if (s >= 0.75) return "high";
+  if (s >= 0.5) return "mid";
+  return "low";
+}
+function simColor(level: string) {
+  if (level === "high") return "var(--moss)";
+  if (level === "mid") return "var(--ochre)";
+  return "var(--ink-soft)";
+}
+
+const SILHOUETTES: Record<string, string> = {
+  "cat-0": "/silhouettes/cat-sit2-opt.svg",
+  "cat-1": "/silhouettes/cat-walk-opt.svg",
+  "cat-2": "/silhouettes/cat-leap-opt.svg",
+  "dog-0": "/silhouettes/dog-stand2-opt.svg",
+  "dog-1": "/silhouettes/dog-collar-opt.svg",
+};
+
+export default function MatchPage() {
+  const router = useRouter();
+  const { sightingId } = useParams<{ sightingId: string }>();
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [pageState, setPageState] = useState<PageState>("selecting");
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/sightings/${sightingId}/candidates`)
+      .then(r => r.json())
+      .then(d => { setCandidates(d.candidates ?? []); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, [sightingId]);
+
+  async function handleSelect(animalId: string) {
+    setSubmitting(true);
+    const res = await fetch(`/api/sightings/${sightingId}/match`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ animal_id: animalId }),
+    });
+    setSubmitting(false);
+    if (res.ok) {
+      setChosenId(animalId);
+      setPageState("pending");
+    }
+  }
+
+  function silSrc(species: "cat" | "dog", id: string) {
+    const v = parseInt(id.slice(-1)) % (species === "cat" ? 3 : 2);
+    return SILHOUETTES[`${species}-${v}`] ?? SILHOUETTES[`${species}-0`];
+  }
+
+  if (loading) return (
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <p style={{ fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>載入候選中…</p>
+    </div>
+  );
+
+  if (pageState === "pending") {
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px", textAlign: "center" }}>
+        <div style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: "var(--ochre)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
+          <Clock size={28} color="var(--paper)" weight="bold" />
+        </div>
+        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 24, color: "var(--ink)", marginBottom: 12 }}>審核中</h2>
+        <p style={{ fontSize: 14, color: "var(--ink-soft)", lineHeight: 1.7, maxWidth: 280 }}>
+          已送出給已收藏這隻動物的使用者審核。<br />
+          審核通過後你就能正式收藏牠了。
+        </p>
+        <p style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginTop: 12 }}>72 小時內未完成將轉交管理員</p>
+        <button onClick={() => router.push("/capture")}
+          style={{ marginTop: 32, padding: "13px 32px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
+          繼續拍照
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)" }}>
+      <div style={{ maxWidth: 390, margin: "0 auto", padding: "0 16px 48px" }}>
+        {/* Header */}
+        <div style={{ padding: "16px 0 8px", display: "flex", alignItems: "center", gap: 8 }}>
+          <button onClick={() => router.back()} style={{ minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", background: "none", border: "none", cursor: "pointer" }} aria-label="返回">
+            <ArrowLeft size={22} color="var(--ink)" />
+          </button>
+          <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>選擇最像的個體</h1>
+        </div>
+
+        {/* Two-step indicator */}
+        <div style={{ display: "flex", borderRadius: 10, border: "1px solid var(--line)", overflow: "hidden", marginBottom: 16 }}>
+          <div style={{ flex: 1, padding: "10px 0", backgroundColor: "var(--persimmon)", textAlign: "center" as const }}>
+            <p style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--paper)", fontWeight: 700 }}>① 選擇個體</p>
+          </div>
+          <div style={{ flex: 1, padding: "10px 0", textAlign: "center" as const, backgroundColor: "var(--paper-raised)" }}>
+            <p style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>② 收藏者審核</p>
+          </div>
+        </div>
+
+        {/* Candidates */}
+        <div style={{ display: "flex", flexDirection: "column" as const, gap: 10 }}>
+          {candidates.map(c => {
+            const level = simLevel(c.similarity);
+            const color = simColor(level);
+            return (
+              <div key={c.animal_id} style={{ borderRadius: 14, border: `1px solid ${level === "high" ? "var(--moss)" : "var(--line)"}`, backgroundColor: "var(--paper-raised)", overflow: "hidden" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 14px 8px" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={silSrc(c.species, c.animal_id)} alt="" aria-hidden="true" style={{ width: 40, height: 40, objectFit: "contain", opacity: 0.8, flexShrink: 0 }} />
+                  <div style={{ flex: 1 }}>
+                    <p style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>No.{c.animal_id.slice(0, 6).toUpperCase()}</p>
+                    <p style={{ fontSize: 16, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>???</p>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column" as const, alignItems: "center", gap: 3 }}>
+                    <div style={{ display: "flex", gap: 3, alignItems: "flex-end" }}>
+                      {[1, 2, 3].map(i => {
+                        const filled = level === "high" ? 3 : level === "mid" ? 2 : 1;
+                        return <div key={i} style={{ width: 6, borderRadius: 2, height: 8 + i * 5, backgroundColor: i <= filled ? color : "var(--line)" }} />;
+                      })}
+                    </div>
+                    <span style={{ fontSize: 9, fontFamily: "var(--font-mono)", color }}>{SIM_LABEL[level]}</span>
+                  </div>
+                  <button onClick={() => handleSelect(c.animal_id)} disabled={submitting}
+                    style={{ minWidth: 44, minHeight: 44, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--moss)", color: "var(--paper)", border: "none", cursor: submitting ? "not-allowed" : "pointer" }}
+                    aria-label="選擇這隻">
+                    <ThumbsUp size={18} />
+                  </button>
+                </div>
+                <div style={{ padding: "0 14px 8px", display: "flex", alignItems: "center", gap: 4 }}>
+                  <MapPin size={9} style={{ color: c.nearby ? "var(--moss)" : "var(--ink-soft)" }} />
+                  <span style={{ fontSize: 9, fontFamily: "var(--font-mono)", color: c.nearby ? "var(--moss)" : "var(--ink-soft)" }}>
+                    {c.nearby ? "附近曾出現" : "不常在這附近出現"}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <button onClick={() => router.push(`/capture/${sightingId}/new`)}
+          style={{ width: "100%", marginTop: 12, padding: "13px 0", borderRadius: 10, border: "1px solid var(--line)", color: "var(--ink-soft)", backgroundColor: "var(--paper-raised)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+          都不是，這是新的
+        </button>
+      </div>
+    </div>
+  );
+}
