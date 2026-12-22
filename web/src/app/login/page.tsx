@@ -131,6 +131,16 @@ export default function LoginPage() {
             </p>
           </div>
         </form>
+
+        {/* 機構申請入口 */}
+        <div style={{ marginTop: 24, textAlign: "center" }}>
+          <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>
+            政府機構或動保團體？
+          </p>
+          <a href="/org/apply" style={{ fontSize: 13, color: "var(--moss)", fontFamily: "var(--font-heading)", textDecoration: "none" }}>
+            申請機構帳號 →
+          </a>
+        </div>
       </div>
     </div>
   );

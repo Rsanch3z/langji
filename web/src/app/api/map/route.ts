@@ -66,5 +66,23 @@ export async function GET() {
     });
   }
 
-  return NextResponse.json({ markers });
+  // 合作機構地點（已審核、有座標的）
+  const { data: orgs } = await db
+    .from("organizations")
+    .select("id, name, org_type, lat, lng, address, phone")
+    .eq("status", "approved")
+    .not("lat", "is", null)
+    .not("lng", "is", null);
+
+  const partners = (orgs ?? []).map(o => ({
+    org_id: o.id,
+    name: o.name,
+    org_type: o.org_type as string,
+    lat: o.lat as number,
+    lng: o.lng as number,
+    address: o.address as string | null,
+    phone: o.phone as string | null,
+  }));
+
+  return NextResponse.json({ markers, partners });
 }

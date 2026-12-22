@@ -17,6 +17,36 @@ type AnimalMarker = {
   photo_url: string | null;
 };
 
+type PartnerPin = {
+  org_id: string;
+  name: string;
+  org_type: string;
+  lat: number;
+  lng: number;
+  address: string | null;
+  phone: string | null;
+};
+
+// 合作機構 pin
+function makePartnerEl(p: PartnerPin): HTMLElement {
+  const el = document.createElement("div");
+  const color = p.org_type === "vet_hospital" ? "#1A6B8A"
+    : p.org_type === "shelter" ? "#7B4F20"
+    : p.org_type === "gov_dept" ? "#2F5D50"
+    : "#666";
+  const icon = p.org_type === "vet_hospital" ? "✚"
+    : p.org_type === "shelter" ? "⌂"
+    : "●";
+  el.style.cssText = `
+    width: 32px; height: 32px; border-radius: 8px;
+    background: ${color}; color: white; font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.25); cursor: pointer;
+  `;
+  el.textContent = icon;
+  return el;
+}
+
 // 建立已收藏動物的圓形頭像 HTML 標記
 function makeCollectedEl(m: AnimalMarker): HTMLElement {
   const el = document.createElement("div");
@@ -83,13 +113,17 @@ export default function MapPage() {
   const mapRef = useRef<import("maplibre-gl").Map | null>(null);
   const markerInstancesRef = useRef<import("maplibre-gl").Marker[]>([]);
   const [animals, setAnimals] = useState<AnimalMarker[]>([]);
+  const [partners, setPartners] = useState<PartnerPin[]>([]);
   const [mapReady, setMapReady] = useState(false);
 
-  // 載入動物資料
+  // 載入動物資料 + 合作機構
   useEffect(() => {
     fetch("/api/map")
       .then(r => r.json())
-      .then(d => setAnimals(d.markers ?? []));
+      .then(d => {
+        setAnimals(d.markers ?? []);
+        setPartners(d.partners ?? []);
+      });
   }, []);
 
   // 初始化 MapLibre
@@ -148,6 +182,27 @@ export default function MapPage() {
       markerInstancesRef.current.forEach(mk => mk.remove());
       markerInstancesRef.current = [];
 
+      // 合作機構 pins
+      partners.forEach(p => {
+        const el = makePartnerEl(p);
+        const orgTypeLabel: Record<string, string> = {
+          gov_dept: "政府機構", ngo: "動保團體",
+          vet_hospital: "合作獸醫院", shelter: "收容/收養中心", station: "借籠點",
+        };
+        const popup = new Popup({ offset: 25, closeButton: false })
+          .setHTML(`<div style="font-family:sans-serif;font-size:13px;color:#1F2A24;padding:2px 4px">
+            <strong>${p.name}</strong>
+            <div style="font-size:11px;color:#5B655E">${orgTypeLabel[p.org_type] ?? p.org_type}</div>
+            ${p.address ? `<div style="font-size:11px;color:#5B655E;margin-top:2px">${p.address}</div>` : ""}
+            ${p.phone ? `<div style="font-size:11px;color:#5B655E">${p.phone}</div>` : ""}
+          </div>`);
+        const marker = new Marker({ element: el })
+          .setLngLat([p.lng, p.lat])
+          .setPopup(popup)
+          .addTo(map);
+        markerInstancesRef.current.push(marker);
+      });
+
       animals.forEach(m => {
         const el = m.collected ? makeCollectedEl(m) : makeUncollectedEl(m);
 
@@ -177,7 +232,7 @@ export default function MapPage() {
         markerInstancesRef.current.push(marker);
       });
     });
-  }, [mapReady, animals, router]);
+  }, [mapReady, animals, partners, router]);
 
   return (
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)", maxWidth: 390, margin: "0 auto" }}>
