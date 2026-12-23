@@ -1,10 +1,24 @@
-"use client";
-
-import { usePathname } from "next/navigation";
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { createServerSupabase, createServiceSupabase } from "@/lib/supabase-server";
 import OrgSidebar from "@/components/OrgSidebar";
+import OrgMobileNav from "@/components/OrgMobileNav";
 
-export default function OrgLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+export default async function OrgLayout({ children }: { children: React.ReactNode }) {
+  // Allow /org/apply without auth guard (users apply before they have org role)
+  const headersList = await headers();
+  const pathname = headersList.get("x-pathname") ?? headersList.get("next-url") ?? "";
+  if (pathname.startsWith("/org/apply")) {
+    return <>{children}</>;
+  }
+
+  const auth = await createServerSupabase();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) redirect("/login");
+
+  const db = createServiceSupabase();
+  const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).single();
+  if (!profile || !["org", "admin"].includes(profile.role)) redirect("/dex");
 
   return (
     <>
@@ -31,11 +45,11 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
       >
         {/* Sidebar — desktop */}
         <div className="org-sidebar">
-          <OrgSidebar currentPath={pathname} />
+          <OrgSidebar />
         </div>
 
         {/* Mobile top nav */}
-        <MobileNav currentPath={pathname} />
+        <OrgMobileNav />
 
         {/* Main content */}
         <main
@@ -50,62 +64,5 @@ export default function OrgLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </>
-  );
-}
-
-function MobileNav({ currentPath }: { currentPath: string }) {
-  const links = [
-    { href: "/org", label: "概覽" },
-    { href: "/org/animals", label: "動物" },
-    { href: "/org/review", label: "裁定" },
-    { href: "/org/trap", label: "誘捕" },
-    { href: "/org/reports", label: "報表" },
-  ];
-
-  return (
-    <div
-      className="org-mobile-nav"
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 100,
-        display: "none",
-        alignItems: "center",
-        gap: 0,
-        padding: "0 8px",
-        borderBottom: "1px solid var(--line)",
-        backgroundColor: "var(--paper-raised)",
-        height: 48,
-        overflowX: "auto",
-      }}
-    >
-      {links.map(({ href, label }) => {
-        const active =
-          href === "/org" ? currentPath === "/org" : currentPath.startsWith(href);
-        return (
-          <a
-            key={href}
-            href={href}
-            style={{
-              padding: "0 12px",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              fontFamily: "var(--font-body)",
-              fontSize: 13,
-              color: active ? "var(--moss)" : "var(--ink-soft)",
-              textDecoration: "none",
-              borderBottom: active ? "2px solid var(--moss)" : "2px solid transparent",
-              whiteSpace: "nowrap",
-              flexShrink: 0,
-            }}
-          >
-            {label}
-          </a>
-        );
-      })}
-    </div>
   );
 }

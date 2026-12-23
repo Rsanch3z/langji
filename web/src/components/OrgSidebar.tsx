@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Buildings,
   PawPrint,
@@ -46,7 +47,9 @@ function NavLink({ href, label, icon, active }: NavItem & { active: boolean }) {
   );
 }
 
-export default function OrgSidebar({ currentPath }: { currentPath: string }) {
+export default function OrgSidebar() {
+  const currentPath = usePathname();
+
   const navItems: NavItem[] = [
     {
       href: "/org",

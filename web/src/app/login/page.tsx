@@ -51,7 +51,13 @@ export default function LoginPage() {
       if (signUpError) { setError(signUpError.message); setLoading(false); return; }
       if (signUpData.session) {
         await requestLocationPermission();
-        window.location.href = "/dex";
+        const { data: { user: newUser } } = await supabase.auth.getUser();
+        if (newUser) {
+          const { data: p } = await supabase.from("profiles").select("role").eq("id", newUser.id).single();
+          window.location.href = p?.role === "org" || p?.role === "admin" ? "/org" : "/dex";
+        } else {
+          window.location.href = "/dex";
+        }
         return;
       }
       setMessage("請到信箱點擊確認連結後即可登入");
@@ -59,7 +65,13 @@ export default function LoginPage() {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) { setError("帳號或密碼不正確"); setLoading(false); return; }
       await requestLocationPermission();
-      window.location.href = "/dex";
+      const { data: { user: signedInUser } } = await supabase.auth.getUser();
+      if (signedInUser) {
+        const { data: p } = await supabase.from("profiles").select("role").eq("id", signedInUser.id).single();
+        window.location.href = p?.role === "org" || p?.role === "admin" ? "/org" : "/dex";
+      } else {
+        window.location.href = "/dex";
+      }
     }
     setLoading(false);
   }
