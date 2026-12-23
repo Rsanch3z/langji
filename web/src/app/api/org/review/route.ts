@@ -31,7 +31,8 @@ export async function GET() {
       created_at,
       sightings!inner (
         crop_path,
-        user_id
+        user_id,
+        similarity
       ),
       animals (
         name,
@@ -91,6 +92,7 @@ export async function GET() {
         agree_count: counts.agree,
         disagree_count: counts.disagree,
         new_photo_url: signedPhotoUrl,
+        similarity: sighting?.similarity ?? null,
         expires_at: c.expires_at,
         created_at: c.created_at,
       };

@@ -12,6 +12,7 @@ interface OrgStats {
   cats: number;
   dogs: number;
   neutered: number;
+  confirmed_intact: number;
   possibly_intact: number;
   unknown: number;
   ear_notch_left: number;
@@ -19,10 +20,12 @@ interface OrgStats {
   ear_notch_none: number;
   ear_notch_unclear: number;
   pending_sightings: number;
+  new_animals_30d: number;
+  sightings_7d: number;
 }
 
 
-function StatCard({ value, label, color }: { value: string | number; label: string; color?: string }) {
+function StatCard({ value, label, color, note }: { value: string | number; label: string; color?: string; note?: string }) {
   return (
     <div style={{
       flex: 1,
@@ -50,6 +53,17 @@ function StatCard({ value, label, color }: { value: string | number; label: stri
       }}>
         {label}
       </p>
+      {note && (
+        <p style={{
+          fontFamily: "var(--font-mono)",
+          fontSize: 10,
+          color: "var(--ink-soft)",
+          marginTop: 2,
+          lineHeight: 1.2,
+        }}>
+          {note}
+        </p>
+      )}
     </div>
   );
 }
@@ -141,8 +155,9 @@ export default function OrgPage() {
       });
   }, [router]);
 
-  const neuterRate = stats && stats.total > 0
-    ? Math.round(stats.neutered / stats.total * 100)
+  const knownTotal = (stats?.neutered ?? 0) + (stats?.confirmed_intact ?? 0);
+  const neuterRate = knownTotal > 0
+    ? Math.round((stats?.neutered ?? 0) / knownTotal * 100)
     : 0;
 
   return (
@@ -182,7 +197,7 @@ export default function OrgPage() {
             </div>
 
             {/* Stats grid row 2 */}
-            <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
+            <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
               {loading ? (
                 <>
                   <SkeletonCard />
@@ -192,8 +207,23 @@ export default function OrgPage() {
               ) : (
                 <>
                   <StatCard value={stats?.neutered ?? 0} label="已確認絕育" color="var(--moss)" />
-                  <StatCard value={`${neuterRate}%`} label="絕育率" color="var(--moss)" />
+                  <StatCard value={`${neuterRate}%`} label="絕育率" color="var(--moss)" note="（已知狀態中）" />
                   <StatCard value={stats?.pending_sightings ?? 0} label="待審目擊" color="var(--persimmon)" />
+                </>
+              )}
+            </div>
+
+            {/* Stats grid row 3 */}
+            <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
+              {loading ? (
+                <>
+                  <SkeletonCard />
+                  <SkeletonCard />
+                </>
+              ) : (
+                <>
+                  <StatCard value={stats?.new_animals_30d ?? 0} label="近 30 天新出現" color="var(--ochre)" />
+                  <StatCard value={stats?.sightings_7d ?? 0} label="近 7 天目擊" color="var(--ink)" />
                 </>
               )}
             </div>

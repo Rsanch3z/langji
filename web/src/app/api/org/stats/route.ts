@@ -46,6 +46,12 @@ export async function GET() {
     .in("status", ["active", "provisional"])
     .eq("neuter_status", "confirmed_neutered");
 
+  const { count: confirmedIntact } = await db
+    .from("animals")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["active", "provisional"])
+    .eq("neuter_status", "confirmed_intact");
+
   const { count: possiblyIntact } = await db
     .from("animals")
     .select("id", { count: "exact", head: true })
@@ -89,11 +95,28 @@ export async function GET() {
     .select("id", { count: "exact", head: true })
     .eq("status", "pending");
 
+  // 8. New animals in last 30 days
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const { count: newAnimals30d } = await db
+    .from("animals")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["active", "provisional"])
+    .gte("created_at", thirtyDaysAgo);
+
+  // 9. Confirmed sightings in last 7 days
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { count: sightings7d } = await db
+    .from("sightings")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "confirmed")
+    .gte("created_at", sevenDaysAgo);
+
   return NextResponse.json({
     total: total ?? 0,
     cats: cats ?? 0,
     dogs: dogs ?? 0,
     neutered: neutered ?? 0,
+    confirmed_intact: confirmedIntact ?? 0,
     possibly_intact: possiblyIntact ?? 0,
     unknown: unknown ?? 0,
     ear_notch_left: earNotchLeft ?? 0,
@@ -101,5 +124,7 @@ export async function GET() {
     ear_notch_none: earNotchNone ?? 0,
     ear_notch_unclear: earNotchUnclear ?? 0,
     pending_sightings: pendingSightings ?? 0,
+    new_animals_30d: newAnimals30d ?? 0,
+    sightings_7d: sightings7d ?? 0,
   });
 }
