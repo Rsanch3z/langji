@@ -3,9 +3,11 @@
 export const dynamic = "force-dynamic";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { UserCircle, Medal, PencilSimple, Check, X, Scissors } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
 import { cachedFetch, invalidateCache } from "@/lib/page-cache";
+import { createClient } from "@/lib/supabase";
 
 interface Profile {
   nickname: string;
@@ -249,9 +251,18 @@ function Skeleton() {
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function MePage() {
+  const router = useRouter();
   const [data, setData] = useState<MeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+  }
 
   const [editing, setEditing] = useState(false);
   const [editNickname, setEditNickname] = useState("");
@@ -323,8 +334,11 @@ export default function MePage() {
       <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)" }}>
         <div style={{ flex: 1, overflowY: "auto" }}>
           {loading ? <Skeleton /> : error ? (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", textAlign: "center" }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", textAlign: "center", gap: 16 }}>
               <p style={{ fontSize: 14, color: "var(--persimmon)" }}>{error}</p>
+              <button onClick={() => router.push("/login")} style={{ padding: "12px 28px", borderRadius: 12, border: "none", cursor: "pointer", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 14 }}>
+                前往登入
+              </button>
             </div>
           ) : data ? (
             <div style={{ padding: "24px 16px 24px" }}>
@@ -427,7 +441,7 @@ export default function MePage() {
               </div>
 
               {/* 待確認紀錄 */}
-              <div>
+              <div style={{ marginBottom: 28 }}>
                 <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)", marginBottom: 12 }}>待確認紀錄</h2>
                 {data.pending_sightings.length === 0 ? (
                   <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", padding: "16px 0" }}>沒有待確認的目擊紀錄</p>
@@ -458,6 +472,15 @@ export default function MePage() {
                   </div>
                 )}
               </div>
+
+              {/* 登出 */}
+              <button
+                onClick={handleLogout}
+                disabled={loggingOut}
+                style={{ width: "100%", padding: "12px 0", borderRadius: 12, border: "1px solid var(--line)", cursor: loggingOut ? "not-allowed" : "pointer", backgroundColor: "transparent", color: "var(--ink-soft)", fontFamily: "var(--font-body)", fontSize: 14, opacity: loggingOut ? 0.6 : 1 }}
+              >
+                {loggingOut ? "登出中…" : "登出"}
+              </button>
 
             </div>
           ) : null}
