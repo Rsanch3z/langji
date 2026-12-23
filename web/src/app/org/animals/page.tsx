@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { PawPrint, WarningCircle, X, Check, CaretRight } from "@phosphor-icons/react";
+import { PawPrint, WarningCircle, X, Check, CaretRight, ShieldCheck } from "@phosphor-icons/react";
 import Link from "next/link";
 
 interface OrgAnimal {
@@ -16,6 +16,7 @@ interface OrgAnimal {
   ear_notch: string;
   neuter_status: string;
   sex: string;
+  is_protected: boolean;
   lat: number | null;
   lng: number | null;
   sighting_count: number;
@@ -23,7 +24,8 @@ interface OrgAnimal {
 }
 
 type SpeciesFilter = "all" | "cat" | "dog";
-type EarNotchFilter = "all" | "left" | "right" | "none" | "unclear";
+type NeuterFilter = "all" | "confirmed_neutered" | "possibly_intact" | "unknown";
+type ProtectedFilter = "all" | "protected";
 
 const EAR_NOTCH_LABEL: Record<string, string> = {
   left: "左耳剪",
@@ -59,6 +61,7 @@ const SEX_LABEL: Record<string, string> = {
   unknown: "不明",
 };
 
+const PAGE_SIZE = 50;
 
 function Badge({ label, color }: { label: string; color: string }) {
   return (
@@ -293,14 +296,11 @@ function AnimalRow({
   onSaved: (id: string, updated: Partial<OrgAnimal>) => void;
 }) {
   const displayName = animal.name ?? "未命名";
-  const latLng = animal.lat != null && animal.lng != null
-    ? `${animal.lat.toFixed(5)}, ${animal.lng.toFixed(5)}`
-    : "位置不明";
 
   return (
     <div style={{
       borderRadius: 12,
-      border: `1px solid ${expanded ? "var(--ochre)" : "var(--line)"}`,
+      border: `1px solid ${expanded ? "var(--ochre)" : animal.is_protected ? "var(--persimmon)44" : "var(--line)"}`,
       backgroundColor: "var(--paper-raised)",
       overflow: "hidden",
       marginBottom: 10,
@@ -345,14 +345,37 @@ function AnimalRow({
               <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
                 {displayName}
               </span>
-              <Badge label={EAR_NOTCH_LABEL[animal.ear_notch] ?? animal.ear_notch} color={EAR_NOTCH_COLOR[animal.ear_notch] ?? "var(--ink-soft)"} />
-              <Badge label={NEUTER_LABEL[animal.neuter_status] ?? animal.neuter_status} color={NEUTER_COLOR[animal.neuter_status] ?? "var(--ink-soft)"} />
+              <Badge
+                label={animal.species === "cat" ? "貓" : "狗"}
+                color={animal.species === "cat" ? "var(--ochre)" : "var(--moss)"}
+              />
+              <Badge
+                label={NEUTER_LABEL[animal.neuter_status] ?? animal.neuter_status}
+                color={NEUTER_COLOR[animal.neuter_status] ?? "var(--ink-soft)"}
+              />
+              {animal.is_protected && (
+                <span style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 3,
+                  padding: "2px 8px",
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                  backgroundColor: "var(--persimmon)22",
+                  color: "var(--persimmon)",
+                  border: "1px solid var(--persimmon)44",
+                }}>
+                  <ShieldCheck size={10} weight="fill" />
+                  受保護
+                </span>
+              )}
             </div>
             <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", marginBottom: 2 }}>
-              {SEX_LABEL[animal.sex] ?? animal.sex} · {animal.coat_color} · {animal.sighting_count} 次目擊
+              {SEX_LABEL[animal.sex] ?? animal.sex} · {EAR_NOTCH_LABEL[animal.ear_notch] ?? animal.ear_notch} · {animal.sighting_count} 次目擊
             </p>
             <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)" }}>
-              {latLng}
+              ID: {animal.id.slice(0, 8)}…
             </p>
           </div>
 
@@ -407,13 +430,15 @@ export default function OrgAnimalsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [speciesFilter, setSpeciesFilter] = useState<SpeciesFilter>("all");
-  const [earNotchFilter, setEarNotchFilter] = useState<EarNotchFilter>("all");
+  const [neuterFilter, setNeuterFilter] = useState<NeuterFilter>("all");
+  const [protectedFilter, setProtectedFilter] = useState<ProtectedFilter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const fetchAnimals = useCallback(() => {
     const params = new URLSearchParams();
     if (speciesFilter !== "all") params.set("species", speciesFilter);
-    if (earNotchFilter !== "all") params.set("ear_notch", earNotchFilter);
+    if (neuterFilter !== "all") params.set("neuter_status", neuterFilter);
 
     const url = `/api/org/animals${params.toString() ? "?" + params.toString() : ""}`;
 
@@ -435,11 +460,16 @@ export default function OrgAnimalsPage() {
         setError(e.message);
         setLoading(false);
       });
-  }, [speciesFilter, earNotchFilter, router]);
+  }, [speciesFilter, neuterFilter, router]);
 
   useEffect(() => {
     fetchAnimals();
   }, [fetchAnimals]);
+
+  // Reset visible count when filters change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [speciesFilter, neuterFilter, protectedFilter]);
 
   function handleSaved(id: string, updated: Partial<OrgAnimal>) {
     setAnimals((prev) => prev.map((a) => a.id === id ? { ...a, ...updated } : a));
@@ -452,13 +482,25 @@ export default function OrgAnimalsPage() {
     { value: "dog", label: "狗" },
   ];
 
-  const earOptions: Array<{ value: EarNotchFilter; label: string }> = [
-    { value: "all", label: "全部" },
-    { value: "left", label: "左耳剪" },
-    { value: "right", label: "右耳剪" },
-    { value: "none", label: "未剪耳" },
-    { value: "unclear", label: "不明" },
+  const neuterOptions: Array<{ value: NeuterFilter; label: string }> = [
+    { value: "all", label: "全部絕育狀態" },
+    { value: "confirmed_neutered", label: "已絕育" },
+    { value: "possibly_intact", label: "可能未絕育" },
+    { value: "unknown", label: "不明" },
   ];
+
+  const protectedOptions: Array<{ value: ProtectedFilter; label: string }> = [
+    { value: "all", label: "全部" },
+    { value: "protected", label: "受保護" },
+  ];
+
+  // Apply client-side protected filter
+  const filtered = protectedFilter === "protected"
+    ? animals.filter((a) => a.is_protected)
+    : animals;
+
+  const visible = filtered.slice(0, visibleCount);
+  const hasMore = filtered.length > visibleCount;
 
   return (
     <div style={{ padding: "28px 28px 48px" }}>
@@ -494,25 +536,54 @@ export default function OrgAnimalsPage() {
           })}
         </div>
 
-        {/* Ear notch filter */}
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {earOptions.map(({ value, label }) => {
-            const active = earNotchFilter === value;
+        {/* Neuter status filter */}
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+          {neuterOptions.map(({ value, label }) => {
+            const active = neuterFilter === value;
             return (
               <button
                 key={value}
-                onClick={() => { setLoading(true); setExpandedId(null); setEarNotchFilter(value); }}
+                onClick={() => { setLoading(true); setExpandedId(null); setNeuterFilter(value); }}
                 style={{
                   padding: "4px 12px",
                   borderRadius: 999,
-                  border: `1px solid ${active ? "var(--ochre)" : "var(--line)"}`,
-                  backgroundColor: active ? "var(--ochre)" + "22" : "transparent",
-                  color: active ? "var(--ochre)" : "var(--ink-soft)",
+                  border: `1px solid ${active ? "var(--moss)" : "var(--line)"}`,
+                  backgroundColor: active ? "var(--moss)" + "22" : "transparent",
+                  color: active ? "var(--moss)" : "var(--ink-soft)",
                   fontFamily: "var(--font-mono)",
                   fontSize: 11,
                   cursor: "pointer",
                 }}
               >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Protected filter */}
+        <div style={{ display: "flex", gap: 6 }}>
+          {protectedOptions.map(({ value, label }) => {
+            const active = protectedFilter === value;
+            return (
+              <button
+                key={value}
+                onClick={() => setProtectedFilter(value)}
+                style={{
+                  padding: "4px 12px",
+                  borderRadius: 999,
+                  border: `1px solid ${active ? "var(--persimmon)" : "var(--line)"}`,
+                  backgroundColor: active ? "var(--persimmon)" + "22" : "transparent",
+                  color: active ? "var(--persimmon)" : "var(--ink-soft)",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 11,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                {value === "protected" && <ShieldCheck size={10} weight="fill" />}
                 {label}
               </button>
             );
@@ -554,7 +625,7 @@ export default function OrgAnimalsPage() {
               再試一次
             </button>
           </div>
-        ) : animals.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 0", textAlign: "center" }}>
             <PawPrint size={40} color="var(--ink-soft)" weight="duotone" />
             <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>
@@ -564,9 +635,9 @@ export default function OrgAnimalsPage() {
         ) : (
           <div>
             <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginBottom: 10 }}>
-              共 {animals.length} 筆（上限 100）
+              顯示 {visible.length} / {filtered.length} 筆
             </p>
-            {animals.map((animal) => (
+            {visible.map((animal) => (
               <AnimalRow
                 key={animal.id}
                 animal={animal}
@@ -575,6 +646,25 @@ export default function OrgAnimalsPage() {
                 onSaved={handleSaved}
               />
             ))}
+            {hasMore && (
+              <button
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                style={{
+                  width: "100%",
+                  padding: "12px 0",
+                  borderRadius: 10,
+                  border: "1px solid var(--line)",
+                  backgroundColor: "transparent",
+                  color: "var(--ink-soft)",
+                  fontFamily: "var(--font-body)",
+                  fontSize: 13,
+                  cursor: "pointer",
+                  marginTop: 6,
+                }}
+              >
+                顯示更多（還有 {filtered.length - visibleCount} 筆）
+              </button>
+            )}
           </div>
         )}
       </div>

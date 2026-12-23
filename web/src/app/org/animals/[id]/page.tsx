@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { WarningCircle, PawPrint, CaretLeft, Check, SealCheck } from "@phosphor-icons/react";
+import { WarningCircle, PawPrint, CaretLeft, Check, SealCheck, ShieldCheck, X } from "@phosphor-icons/react";
 
 interface Animal {
   id: string;
@@ -41,6 +41,13 @@ const NEUTER_OPTIONS = [
   { value: "unknown", label: "不明" },
 ];
 
+const PROTECTION_REASON_OPTIONS = [
+  { value: "pregnant_or_nursing", label: "懷孕/帶幼崽" },
+  { value: "injured", label: "受傷" },
+  { value: "harassment_report", label: "遭騷擾通報" },
+  { value: "other", label: "其他" },
+];
+
 const NEUTER_LABEL: Record<string, string> = {
   confirmed_neutered: "已確認絕育",
   confirmed_intact: "確認未絕育",
@@ -56,7 +63,7 @@ const NEUTER_COLOR: Record<string, string> = {
 const EAR_NOTCH_LABEL: Record<string, string> = { left: "左耳剪", right: "右耳剪", none: "未剪耳", unclear: "不明" };
 const SEX_LABEL: Record<string, string> = { male: "公", female: "母", unknown: "不明" };
 
-type EditField = "name" | "neuter_status" | "microchip" | "is_protected" | null;
+type EditField = "name" | "neuter_status" | "microchip" | null;
 
 function Badge({ label, color }: { label: string; color: string }) {
   return (
@@ -90,13 +97,19 @@ export default function OrgAnimalDetailPage() {
   const [editName, setEditName] = useState("");
   const [editNeuter, setEditNeuter] = useState("");
   const [editMicrochip, setEditMicrochip] = useState("");
-  const [editProtected, setEditProtected] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Protection editing state
+  const [protectionEditing, setProtectionEditing] = useState(false);
+  const [protectionReason, setProtectionReason] = useState("pregnant_or_nursing");
+  const [protectionNote, setProtectionNote] = useState("");
+  const [protectionSaving, setProtectionSaving] = useState(false);
+  const [protectionError, setProtectionError] = useState<string | null>(null);
+  const [showUnprotectConfirm, setShowUnprotectConfirm] = useState(false);
+
   useEffect(() => {
     if (!id) return;
-    // Use the org animals endpoint (bypasses collection check)
     fetch(`/api/org/animals/${id}`)
       .then((r) => {
         if (r.status === 403) { router.replace("/dex"); return null; }
@@ -124,7 +137,6 @@ export default function OrgAnimalDetailPage() {
     if (field === "name") setEditName(animal.name ?? "");
     if (field === "neuter_status") setEditNeuter(animal.neuter_status);
     if (field === "microchip") setEditMicrochip(animal.microchip ?? "");
-    if (field === "is_protected") setEditProtected(animal.is_protected);
   }
 
   async function saveEdit() {
@@ -136,7 +148,6 @@ export default function OrgAnimalDetailPage() {
     if (editField === "name") body.name = editName.trim() || null;
     if (editField === "neuter_status") body.neuter_status = editNeuter;
     if (editField === "microchip") body.microchip = editMicrochip.trim() || null;
-    if (editField === "is_protected") body.is_protected = editProtected;
 
     try {
       const res = await fetch(`/api/org/animals/${animal.id}`, {
@@ -150,7 +161,6 @@ export default function OrgAnimalDetailPage() {
         setSaving(false);
         return;
       }
-      // Update local state
       setAnimal((prev) => {
         if (!prev) return prev;
         return {
@@ -158,7 +168,6 @@ export default function OrgAnimalDetailPage() {
           name: editField === "name" ? (editName.trim() || null) : prev.name,
           neuter_status: editField === "neuter_status" ? editNeuter : prev.neuter_status,
           microchip: editField === "microchip" ? (editMicrochip.trim() || null) : prev.microchip,
-          is_protected: editField === "is_protected" ? editProtected : prev.is_protected,
         };
       });
       setEditField(null);
@@ -166,6 +175,42 @@ export default function OrgAnimalDetailPage() {
       setSaveError("網路錯誤，請再試一次");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveProtection(setTo: boolean) {
+    if (!animal) return;
+    setProtectionSaving(true);
+    setProtectionError(null);
+
+    const reasonLabel = PROTECTION_REASON_OPTIONS.find((o) => o.value === protectionReason)?.label ?? protectionReason;
+    const reasonText = protectionNote.trim()
+      ? `${reasonLabel}：${protectionNote.trim()}`
+      : reasonLabel;
+
+    const body: Record<string, unknown> = { is_protected: setTo };
+    if (setTo) body.protection_reason = reasonText;
+
+    try {
+      const res = await fetch(`/api/org/animals/${animal.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setProtectionError((d as { error?: string }).error ?? "儲存失敗");
+        setProtectionSaving(false);
+        return;
+      }
+      setAnimal((prev) => prev ? { ...prev, is_protected: setTo } : prev);
+      setProtectionEditing(false);
+      setShowUnprotectConfirm(false);
+      setProtectionNote("");
+    } catch {
+      setProtectionError("網路錯誤，請再試一次");
+    } finally {
+      setProtectionSaving(false);
     }
   }
 
@@ -220,6 +265,30 @@ export default function OrgAnimalDetailPage() {
         <CaretLeft size={14} />
         返回動物管理
       </Link>
+
+      {/* Protection warning banner */}
+      {animal.is_protected && (
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "12px 16px",
+          borderRadius: 10,
+          backgroundColor: "var(--persimmon)18",
+          border: "1px solid var(--persimmon)66",
+          marginBottom: 20,
+        }}>
+          <ShieldCheck size={22} color="var(--persimmon)" weight="fill" />
+          <div style={{ flex: 1 }}>
+            <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--persimmon)", marginBottom: 2 }}>
+              受保護動物
+            </p>
+            <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--persimmon)" }}>
+              此動物已標記為受保護，請勿驅趕或移除。
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Animal header */}
       <div style={{ display: "flex", gap: 18, alignItems: "flex-start", marginBottom: 24 }}>
@@ -318,10 +387,7 @@ export default function OrgAnimalDetailPage() {
           <select
             value={editNeuter}
             onChange={(e) => setEditNeuter(e.target.value)}
-            style={{
-              ...inputStyle,
-              appearance: "none" as const,
-            }}
+            style={{ ...inputStyle, appearance: "none" as const }}
           >
             {NEUTER_OPTIONS.map(({ value, label }) => (
               <option key={value} value={value}>{label}</option>
@@ -339,6 +405,7 @@ export default function OrgAnimalDetailPage() {
           onSave={saveEdit}
           saving={saving}
           saveError={saveError}
+          last
         >
           <input
             value={editMicrochip}
@@ -348,40 +415,257 @@ export default function OrgAnimalDetailPage() {
             style={inputStyle}
           />
         </FieldRow>
+      </div>
 
-        {/* is_protected */}
-        <FieldRow
-          label="保護動物"
-          value={animal.is_protected ? "是" : "否"}
-          isEditing={editField === "is_protected"}
-          onEdit={() => openEdit("is_protected")}
-          onCancel={() => setEditField(null)}
-          onSave={saveEdit}
-          saving={saving}
-          saveError={saveError}
-          last
-        >
-          <div style={{ display: "flex", gap: 10 }}>
-            {[true, false].map((val) => (
-              <button
-                key={String(val)}
-                onClick={() => setEditProtected(val)}
-                style={{
-                  padding: "7px 20px",
-                  borderRadius: 8,
-                  border: `1px solid ${editProtected === val ? "var(--moss)" : "var(--line)"}`,
-                  backgroundColor: editProtected === val ? "var(--moss)" + "22" : "transparent",
-                  color: editProtected === val ? "var(--moss)" : "var(--ink-soft)",
-                  fontFamily: "var(--font-body)",
-                  fontSize: 13,
-                  cursor: "pointer",
-                }}
-              >
-                {val ? "是" : "否"}
-              </button>
-            ))}
+      {/* Protection section */}
+      <div style={{
+        borderRadius: 12,
+        border: `1px solid ${animal.is_protected ? "var(--persimmon)66" : "var(--line)"}`,
+        backgroundColor: "var(--paper-raised)",
+        marginBottom: 24,
+        overflow: "hidden",
+      }}>
+        <div style={{
+          padding: "14px 16px",
+          borderBottom: "1px solid var(--line)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <ShieldCheck size={16} color={animal.is_protected ? "var(--persimmon)" : "var(--ink-soft)"} weight={animal.is_protected ? "fill" : "regular"} />
+            <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>受保護動物</h2>
           </div>
-        </FieldRow>
+          <span style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: 12,
+            color: animal.is_protected ? "var(--persimmon)" : "var(--ink-soft)",
+            fontWeight: animal.is_protected ? 600 : 400,
+          }}>
+            {animal.is_protected ? "已保護" : "未保護"}
+          </span>
+        </div>
+
+        <div style={{ padding: "16px" }}>
+          {animal.is_protected ? (
+            <>
+              <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", marginBottom: 14 }}>
+                此動物目前處於保護狀態，不得驅趕或妨礙其活動。
+              </p>
+
+              {/* Unprotect confirm dialog */}
+              {showUnprotectConfirm ? (
+                <div style={{
+                  padding: "14px",
+                  borderRadius: 10,
+                  border: "1px solid var(--persimmon)44",
+                  backgroundColor: "var(--persimmon)0D",
+                  marginBottom: 12,
+                }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 }}>
+                    <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--persimmon)" }}>
+                      確認解除保護？
+                    </p>
+                    <button
+                      onClick={() => setShowUnprotectConfirm(false)}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: 2 }}
+                    >
+                      <X size={14} color="var(--ink-soft)" />
+                    </button>
+                  </div>
+                  <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 14 }}>
+                    解除後此動物將不再標記為受保護，請確認操作。
+                  </p>
+                  {protectionError && (
+                    <p style={{ fontSize: 12, color: "var(--persimmon)", fontFamily: "var(--font-body)", marginBottom: 10 }}>
+                      {protectionError}
+                    </p>
+                  )}
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      onClick={() => saveProtection(false)}
+                      disabled={protectionSaving}
+                      style={{
+                        padding: "8px 18px",
+                        borderRadius: 8,
+                        border: "none",
+                        backgroundColor: protectionSaving ? "var(--line)" : "var(--persimmon)",
+                        color: "var(--paper)",
+                        fontFamily: "var(--font-body)",
+                        fontSize: 13,
+                        cursor: protectionSaving ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {protectionSaving ? "處理中…" : "確認解除"}
+                    </button>
+                    <button
+                      onClick={() => setShowUnprotectConfirm(false)}
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: 8,
+                        border: "1px solid var(--line)",
+                        backgroundColor: "transparent",
+                        color: "var(--ink-soft)",
+                        fontFamily: "var(--font-body)",
+                        fontSize: 13,
+                        cursor: "pointer",
+                      }}
+                    >
+                      取消
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={() => { setProtectionError(null); setShowUnprotectConfirm(true); }}
+                  style={{
+                    padding: "9px 18px",
+                    borderRadius: 8,
+                    border: "1px solid var(--persimmon)66",
+                    backgroundColor: "transparent",
+                    color: "var(--persimmon)",
+                    fontFamily: "var(--font-body)",
+                    fontSize: 13,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <ShieldCheck size={14} />
+                  解除保護
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", marginBottom: 14 }}>
+                將此動物標記為受保護後，系統將顯示警示，提醒民眾勿驅趕。
+              </p>
+
+              {protectionEditing ? (
+                <div>
+                  {/* Reason dropdown */}
+                  <div style={{ marginBottom: 12 }}>
+                    <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
+                      保護原因
+                    </label>
+                    <select
+                      value={protectionReason}
+                      onChange={(e) => setProtectionReason(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "9px 12px",
+                        borderRadius: 8,
+                        border: "1px solid var(--line)",
+                        backgroundColor: "var(--paper)",
+                        fontSize: 14,
+                        color: "var(--ink)",
+                        outline: "none",
+                        boxSizing: "border-box" as const,
+                        fontFamily: "var(--font-body)",
+                        appearance: "none" as const,
+                      }}
+                    >
+                      {PROTECTION_REASON_OPTIONS.map(({ value, label }) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Optional note */}
+                  <div style={{ marginBottom: 14 }}>
+                    <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
+                      補充說明（選填）
+                    </label>
+                    <input
+                      value={protectionNote}
+                      onChange={(e) => setProtectionNote(e.target.value)}
+                      placeholder="例：左後腿骨折"
+                      maxLength={80}
+                      style={{
+                        width: "100%",
+                        padding: "9px 12px",
+                        borderRadius: 8,
+                        border: "1px solid var(--line)",
+                        backgroundColor: "var(--paper)",
+                        fontSize: 14,
+                        color: "var(--ink)",
+                        outline: "none",
+                        boxSizing: "border-box" as const,
+                        fontFamily: "var(--font-body)",
+                      }}
+                    />
+                  </div>
+
+                  {protectionError && (
+                    <p style={{ fontSize: 12, color: "var(--persimmon)", fontFamily: "var(--font-body)", marginBottom: 10 }}>
+                      {protectionError}
+                    </p>
+                  )}
+
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      onClick={() => saveProtection(true)}
+                      disabled={protectionSaving}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 5,
+                        padding: "9px 18px",
+                        borderRadius: 8,
+                        border: "none",
+                        backgroundColor: protectionSaving ? "var(--line)" : "var(--persimmon)",
+                        color: "var(--paper)",
+                        fontFamily: "var(--font-body)",
+                        fontSize: 13,
+                        cursor: protectionSaving ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      <Check size={13} weight="bold" />
+                      {protectionSaving ? "儲存中…" : "設為受保護"}
+                    </button>
+                    <button
+                      onClick={() => { setProtectionEditing(false); setProtectionError(null); }}
+                      style={{
+                        padding: "9px 14px",
+                        borderRadius: 8,
+                        border: "1px solid var(--line)",
+                        backgroundColor: "transparent",
+                        color: "var(--ink-soft)",
+                        fontFamily: "var(--font-body)",
+                        fontSize: 13,
+                        cursor: "pointer",
+                      }}
+                    >
+                      取消
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={() => { setProtectionEditing(true); setProtectionError(null); }}
+                  style={{
+                    padding: "9px 18px",
+                    borderRadius: 8,
+                    border: "1px solid var(--line)",
+                    backgroundColor: "transparent",
+                    color: "var(--ink-soft)",
+                    fontFamily: "var(--font-body)",
+                    fontSize: 13,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <ShieldCheck size={14} />
+                  設為受保護
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Sighting timeline */}
@@ -390,6 +674,7 @@ export default function OrgAnimalDetailPage() {
         border: "1px solid var(--line)",
         backgroundColor: "var(--paper-raised)",
         overflow: "hidden",
+        marginBottom: 24,
       }}>
         <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)" }}>
           <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
@@ -407,14 +692,7 @@ export default function OrgAnimalDetailPage() {
         ) : (
           <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
             {sightings.map((s) => (
-              <div
-                key={s.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                }}
-              >
+              <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 {/* Thumbnail */}
                 <div style={{
                   width: 48,
@@ -459,12 +737,68 @@ export default function OrgAnimalDetailPage() {
                   </p>
                 </div>
 
-                {/* Confirmed badge */}
                 <SealCheck size={18} color="var(--moss)" weight="fill" />
               </div>
             ))}
           </div>
         )}
+      </div>
+
+      {/* Announce section */}
+      <div style={{
+        borderRadius: 12,
+        border: "1px solid var(--line)",
+        backgroundColor: "var(--paper-raised)",
+        overflow: "hidden",
+      }}>
+        <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)" }}>
+          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>宣導</h2>
+        </div>
+        <div style={{ padding: "16px", display: "flex", flexDirection: "column", gap: 10 }}>
+          <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", marginBottom: 4 }}>
+            發布公告或緊急通報，系統將自動帶入此動物資料。
+          </p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link
+              href={`/org/announce?animal_id=${animal.id}`}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "10px 18px",
+                borderRadius: 10,
+                border: "1px solid var(--moss)66",
+                backgroundColor: "var(--moss)11",
+                color: "var(--moss)",
+                fontFamily: "var(--font-body)",
+                fontSize: 13,
+                textDecoration: "none",
+              }}
+            >
+              <PawPrint size={14} weight="fill" />
+              發布認養宣導
+            </Link>
+            <Link
+              href={`/org/announce?kind=emergency&animal_id=${animal.id}`}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "10px 18px",
+                borderRadius: 10,
+                border: "1px solid var(--persimmon)66",
+                backgroundColor: "var(--persimmon)11",
+                color: "var(--persimmon)",
+                fontFamily: "var(--font-body)",
+                fontSize: 13,
+                textDecoration: "none",
+              }}
+            >
+              <WarningCircle size={14} weight="fill" />
+              通報受傷/緊急
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -495,7 +829,6 @@ function FieldRow({
 }) {
   return (
     <div style={{ borderBottom: last ? "none" : "1px solid var(--line)" }}>
-      {/* Row header */}
       <div style={{
         display: "flex",
         alignItems: "center",
@@ -531,7 +864,6 @@ function FieldRow({
         )}
       </div>
 
-      {/* Edit area */}
       {isEditing && (
         <div style={{ padding: "0 16px 14px" }}>
           {children}

@@ -7,10 +7,11 @@ import {
   PawPrint,
   ChartBar,
   FunnelSimple,
-  Scissors,
+  Package,
   Stethoscope,
-  Warehouse,
+  UsersThree,
   Flag,
+  Megaphone,
 } from "@phosphor-icons/react";
 
 interface NavItem {
@@ -67,9 +68,14 @@ export default function OrgSidebar() {
       icon: <FunnelSimple size={18} weight={currentPath === "/org/review" ? "fill" : "regular"} color={currentPath === "/org/review" ? "var(--moss)" : "var(--ink-soft)"} />,
     },
     {
+      href: "/org/announce",
+      label: "宣導管理",
+      icon: <Megaphone size={18} weight={currentPath === "/org/announce" ? "fill" : "regular"} color={currentPath === "/org/announce" ? "var(--moss)" : "var(--ink-soft)"} />,
+    },
+    {
       href: "/org/trap",
       label: "誘捕任務",
-      icon: <Scissors size={18} weight={currentPath === "/org/trap" ? "fill" : "regular"} color={currentPath === "/org/trap" ? "var(--moss)" : "var(--ink-soft)"} />,
+      icon: <Package size={18} weight={currentPath === "/org/trap" ? "fill" : "regular"} color={currentPath === "/org/trap" ? "var(--moss)" : "var(--ink-soft)"} />,
     },
     {
       href: "/org/partners",
@@ -79,7 +85,7 @@ export default function OrgSidebar() {
     {
       href: "/org/trappers",
       label: "誘捕員",
-      icon: <Warehouse size={18} weight={currentPath === "/org/trappers" ? "fill" : "regular"} color={currentPath === "/org/trappers" ? "var(--moss)" : "var(--ink-soft)"} />,
+      icon: <UsersThree size={18} weight={currentPath === "/org/trappers" ? "fill" : "regular"} color={currentPath === "/org/trappers" ? "var(--moss)" : "var(--ink-soft)"} />,
     },
     {
       href: "/org/reports",

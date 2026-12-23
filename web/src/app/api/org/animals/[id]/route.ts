@@ -111,7 +111,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const { name, neuter_status, ear_notch, status, marks, microchip, is_protected, sex } = body as {
+  const { name, neuter_status, ear_notch, status, marks, microchip, is_protected, sex, protection_reason } = body as {
     name?: string;
     neuter_status?: string;
     ear_notch?: string;
@@ -120,6 +120,7 @@ export async function PATCH(
     microchip?: string;
     is_protected?: boolean;
     sex?: string;
+    protection_reason?: string;
   };
 
   // 4. Validate enum values
@@ -141,7 +142,7 @@ export async function PATCH(
   // 5. Fetch current animal for audit log
   const { data: before, error: fetchErr } = await db
     .from("animals")
-    .select("name, neuter_status, ear_notch, status, marks, microchip, is_protected, sex")
+    .select("name, neuter_status, ear_notch, status, marks, microchip, is_protected, sex, protection_reason")
     .eq("id", id)
     .single();
 
@@ -158,6 +159,9 @@ export async function PATCH(
   if (marks !== undefined) updates.marks = marks || null;
   if (microchip !== undefined) updates.microchip = microchip || null;
   if (is_protected !== undefined) updates.is_protected = is_protected;
+  if (protection_reason !== undefined) updates.protection_reason = protection_reason || null;
+  // When clearing protection, also clear the reason
+  if (is_protected === false) updates.protection_reason = null;
   if (sex !== undefined) {
     updates.sex = sex;
     // If neuter_status is also being set, mark sex_verified
@@ -185,13 +189,25 @@ export async function PATCH(
     afterValues[key] = updates[key];
   }
 
+  const action =
+    is_protected !== undefined && is_protected !== before.is_protected
+      ? is_protected
+        ? "org_set_protected"
+        : "org_unset_protected"
+      : "org_edit_animal";
+
   await db.from("audit_logs").insert({
     actor_id: user.id,
-    action: "org_edit_animal",
+    action,
     target_type: "animal",
     target_id: id,
     before: before,
-    after: afterValues,
+    after: {
+      ...afterValues,
+      ...(is_protected !== undefined && protection_reason !== undefined
+        ? { protection_reason }
+        : {}),
+    },
   });
 
   return NextResponse.json({ ok: true });

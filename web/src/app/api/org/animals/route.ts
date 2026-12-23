@@ -33,10 +33,10 @@ export async function GET(request: NextRequest) {
   // 4. Build query
   let query = db
     .from("animals")
-    .select("id, species, name, status, coat_color, ear_notch, neuter_status, sex, created_at")
+    .select("id, species, name, status, coat_color, ear_notch, neuter_status, sex, is_protected, created_at")
     .in("status", ["active", "provisional"])
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(500);
 
   if (speciesFilter && VALID_SPECIES.includes(speciesFilter)) {
     query = query.eq("species", speciesFilter);
@@ -100,6 +100,7 @@ export async function GET(request: NextRequest) {
       ear_notch: a.ear_notch,
       neuter_status: a.neuter_status,
       sex: a.sex,
+      is_protected: a.is_protected ?? false,
       lat: latest?.lat ?? null,
       lng: latest?.lng ?? null,
       sighting_count: countMap.get(a.id) ?? 0,
