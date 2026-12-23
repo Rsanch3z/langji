@@ -27,6 +27,9 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some(p => path.startsWith(p));
 
+  // Inject pathname for server components (org layout bypass check)
+  response.headers.set("x-pathname", path);
+
   if (!user && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
