@@ -47,6 +47,8 @@ export async function GET() {
 
     const animal = s.animals as unknown as { id: string; species: string; name: string | null; status: string; is_protected: boolean };
     const collected = myAnimalIds.has(s.animal_id);
+    // SPEC §5.5: provisional animals only visible to their collector
+    if (animal.status === "provisional" && !collected) continue;
     const protected_ = animal.is_protected;
 
     let photo_url: string | null = null;

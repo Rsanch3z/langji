@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { CaretLeft, SealCheck } from "@phosphor-icons/react";
+import { invalidateCache } from "@/lib/page-cache";
 
 type Species = "cat" | "dog";
 
@@ -68,10 +69,12 @@ export default function NewAnimalPage() {
       }),
     });
     setSubmitting(false);
-    if (res.ok) setDone(true);
-    else {
-      const d = await res.json();
-      setError(d.error || "建立失敗");
+    if (res.ok) {
+      invalidateCache("/api/map");
+      setDone(true);
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setError((d as { error?: string }).error || "建立失敗");
     }
   }
 

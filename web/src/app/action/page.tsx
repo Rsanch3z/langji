@@ -3,15 +3,16 @@
 export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
-import { WarningCircle, PawPrint } from "@phosphor-icons/react";
+import { WarningCircle, PawPrint, UsersThree } from "@phosphor-icons/react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
-import { cachedFetch } from "@/lib/page-cache";
+import { VoteCard, type VoteCase } from "@/components/VoteCard";
+import { cachedFetch, invalidateCache } from "@/lib/page-cache";
 
 type BoardRow = { nickname: string; count: number; isMe: boolean };
 type LeaderTab = "found" | "neuter";
 type Period = "month" | "all";
-type MainTab = "board" | "trap";
+type MainTab = "board" | "trap" | "votes";
 
 interface TrapTask {
   id: string;
@@ -34,6 +35,8 @@ export default function ActionPage() {
   const [me, setMe] = useState<{ found: BoardRow | null; neuter: BoardRow | null }>({ found: null, neuter: null });
   const [loading, setLoading] = useState(true);
   const [trapStatus, setTrapStatus] = useState<TrapStatus | undefined>(undefined);
+  const [votes, setVotes] = useState<VoteCase[]>([]);
+  const [votesLoading, setVotesLoading] = useState(false);
 
   // Pre-fetch both leaderboard periods on mount
   useEffect(() => {
@@ -69,6 +72,16 @@ export default function ActionPage() {
     }
   }, [mainTab, trapStatus]);
 
+  // Load votes when user switches to votes tab
+  useEffect(() => {
+    if (mainTab === "votes") {
+      setVotesLoading(true);
+      cachedFetch<{ cases?: VoteCase[] }>("/api/votes")
+        .then(d => { setVotes(d.cases ?? []); setVotesLoading(false); })
+        .catch(() => setVotesLoading(false));
+    }
+  }, [mainTab]);
+
   const board = leaderTab === "found" ? found : neuter;
   const meRow = leaderTab === "found" ? me.found : me.neuter;
   const unit = "隻";
@@ -80,11 +93,11 @@ export default function ActionPage() {
       <div style={{ padding: "20px 16px 0", flexShrink: 0 }}>
         <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", marginBottom: 14 }}>行動</h1>
 
-        {/* 主頁籤：排行榜 | 誘捕行動 */}
+        {/* 主頁籤：排行榜 | 投票 | 誘捕行動 */}
         <div style={{ display: "flex", borderRadius: 10, border: "1px solid var(--line)", overflow: "hidden", marginBottom: 0 }}>
-          {([["board", "排行榜"], ["trap", "誘捕行動"]] as [MainTab, string][]).map(([t, label]) => (
+          {([["board", "排行榜"], ["votes", "投票"], ["trap", "誘捕行動"]] as [MainTab, string][]).map(([t, label]) => (
             <button key={t} onClick={() => setMainTab(t)}
-              style={{ flex: 1, padding: "11px 0", fontSize: 14, fontFamily: "var(--font-heading)", border: "none", cursor: "pointer", backgroundColor: mainTab === t ? "var(--persimmon)" : "var(--paper-raised)", color: mainTab === t ? "var(--paper)" : "var(--ink-soft)" }}>
+              style={{ flex: 1, padding: "11px 0", fontSize: 13, fontFamily: "var(--font-heading)", border: "none", cursor: "pointer", backgroundColor: mainTab === t ? "var(--persimmon)" : "var(--paper-raised)", color: mainTab === t ? "var(--paper)" : "var(--ink-soft)" }}>
               {label}
             </button>
           ))}
@@ -137,6 +150,31 @@ export default function ActionPage() {
             </div>
           )}
         </>
+      )}
+
+      {/* ── 投票 ── */}
+      {mainTab === "votes" && (
+        <div style={{ flex: 1, overflowY: "auto", padding: "16px 16px 24px" }}>
+          {votesLoading ? (
+            <p style={{ textAlign: "center", padding: 40, fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-mono)" }}>載入中…</p>
+          ) : votes.length === 0 ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", textAlign: "center" }}>
+              <UsersThree size={48} color="var(--ink-soft)" weight="duotone" style={{ marginBottom: 20, opacity: 0.5 }} />
+              <p style={{ fontFamily: "var(--font-heading)", fontSize: 17, color: "var(--ink)", marginBottom: 8 }}>沒有等待投票的項目</p>
+              <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", lineHeight: 1.7 }}>收藏更多動物，就能幫忙審核牠們的新目擊照片</p>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {votes.map(c => (
+                <VoteCard key={c.case_id} c={c} onVote={async (caseId, agree) => {
+                  await fetch(`/api/votes/${caseId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agree }) });
+                  invalidateCache("/api/votes");
+                  setVotes(prev => prev.filter(v => v.case_id !== caseId));
+                }} />
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {/* ── 誘捕行動 ── */}
