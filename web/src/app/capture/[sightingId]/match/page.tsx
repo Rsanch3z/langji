@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, MapPin, ThumbsUp, Clock } from "@phosphor-icons/react";
+import { ArrowLeft, MapPin, Clock } from "@phosphor-icons/react";
 
 interface Candidate {
   animal_id: string;
@@ -10,14 +10,14 @@ interface Candidate {
   similarity: number;
   nearby: boolean;
   species: "cat" | "dog";
-  silhouette_key: string;
+  name: string | null;
+  coat_color: string | null;
+  coat_pattern: string | null;
+  photo_url: string | null;
 }
 
 type PageState = "selecting" | "pending";
 
-const SIM_LABEL: Record<string, string> = {
-  high: "很像", mid: "有點像", low: "不太像",
-};
 function simLevel(s: number) {
   if (s >= 0.75) return "high";
   if (s >= 0.5) return "mid";
@@ -28,28 +28,25 @@ function simColor(level: string) {
   if (level === "mid") return "var(--ochre)";
   return "var(--ink-soft)";
 }
-
-const SILHOUETTES: Record<string, string> = {
-  "cat-0": "/silhouettes/cat-sit2-opt.svg",
-  "cat-1": "/silhouettes/cat-walk-opt.svg",
-  "cat-2": "/silhouettes/cat-leap-opt.svg",
-  "dog-0": "/silhouettes/dog-stand2-opt.svg",
-  "dog-1": "/silhouettes/dog-collar-opt.svg",
-};
+const SIM_LABEL: Record<string, string> = { high: "很像", mid: "有點像", low: "不太像" };
 
 export default function MatchPage() {
   const router = useRouter();
   const { sightingId } = useParams<{ sightingId: string }>();
   const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [myPhotoUrl, setMyPhotoUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageState, setPageState] = useState<PageState>("selecting");
-  const [chosenId, setChosenId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetch(`/api/sightings/${sightingId}/candidates`)
       .then(r => r.json())
-      .then(d => { setCandidates(d.candidates ?? []); setLoading(false); })
+      .then(d => {
+        setCandidates(d.candidates ?? []);
+        setMyPhotoUrl(d.my_photo_url ?? null);
+        setLoading(false);
+      })
       .catch(() => setLoading(false));
   }, [sightingId]);
 
@@ -61,15 +58,7 @@ export default function MatchPage() {
       body: JSON.stringify({ animal_id: animalId }),
     });
     setSubmitting(false);
-    if (res.ok) {
-      setChosenId(animalId);
-      setPageState("pending");
-    }
-  }
-
-  function silSrc(species: "cat" | "dog", id: string) {
-    const v = parseInt(id.slice(-1)) % (species === "cat" ? 3 : 2);
-    return SILHOUETTES[`${species}-${v}`] ?? SILHOUETTES[`${species}-0`];
+    if (res.ok) setPageState("pending");
   }
 
   if (loading) return (
@@ -89,7 +78,7 @@ export default function MatchPage() {
           已送出給已收藏這隻動物的使用者審核。<br />
           審核通過後你就能正式收藏牠了。
         </p>
-        <p style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginTop: 12 }}>72 小時內未完成將轉交管理員</p>
+        <p style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginTop: 12 }}>12 小時內未完成將轉交管理員</p>
         <button onClick={() => router.push("/capture")}
           style={{ marginTop: 32, padding: "13px 32px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
           繼續拍照
@@ -109,7 +98,18 @@ export default function MatchPage() {
           <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>選擇最像的個體</h1>
         </div>
 
-        {/* Two-step indicator */}
+        {/* My photo */}
+        {myPhotoUrl && (
+          <div style={{ marginBottom: 16 }}>
+            <p style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 6 }}>你拍的照片</p>
+            <div style={{ width: 72, height: 72, borderRadius: 10, overflow: "hidden", border: "2px solid var(--persimmon)" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={myPhotoUrl} alt="你的照片" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            </div>
+          </div>
+        )}
+
+        {/* Step indicator */}
         <div style={{ display: "flex", borderRadius: 10, border: "1px solid var(--line)", overflow: "hidden", marginBottom: 16 }}>
           <div style={{ flex: 1, padding: "10px 0", backgroundColor: "var(--persimmon)", textAlign: "center" as const }}>
             <p style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--paper)", fontWeight: 700 }}>① 選擇個體</p>
@@ -124,16 +124,41 @@ export default function MatchPage() {
           {candidates.map(c => {
             const level = simLevel(c.similarity);
             const color = simColor(level);
+            const speciesLabel = c.species === "cat" ? "貓" : "狗";
+            const nameDisplay = c.name ? `${c.name}（${speciesLabel}）` : speciesLabel;
+
             return (
               <div key={c.animal_id} style={{ borderRadius: 14, border: `1px solid ${level === "high" ? "var(--moss)" : "var(--line)"}`, backgroundColor: "var(--paper-raised)", overflow: "hidden" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 14px 8px" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={silSrc(c.species, c.animal_id)} alt="" aria-hidden="true" style={{ width: 40, height: 40, objectFit: "contain", opacity: 0.8, flexShrink: 0 }} />
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>No.{c.animal_id.slice(0, 6).toUpperCase()}</p>
-                    <p style={{ fontSize: 16, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>???</p>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 14px 10px" }}>
+                  {/* Animal photo or placeholder */}
+                  <div style={{ width: 56, height: 56, borderRadius: 10, overflow: "hidden", backgroundColor: "var(--line)", flexShrink: 0 }}>
+                    {c.photo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.photo_url} alt={nameDisplay} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <span style={{ fontSize: 20 }}>{c.species === "cat" ? "🐱" : "🐶"}</span>
+                      </div>
+                    )}
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column" as const, alignItems: "center", gap: 3 }}>
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)", marginBottom: 2 }}>{nameDisplay}</p>
+                    {c.coat_color && (
+                      <p style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>
+                        {c.coat_color}{c.coat_pattern ? `・${c.coat_pattern}` : ""}
+                      </p>
+                    )}
+                    <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 4 }}>
+                      <MapPin size={9} color={c.nearby ? "var(--moss)" : "var(--ink-soft)"} />
+                      <span style={{ fontSize: 9, fontFamily: "var(--font-mono)", color: c.nearby ? "var(--moss)" : "var(--ink-soft)" }}>
+                        {c.nearby ? "附近曾出現" : "不在附近"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Similarity bars */}
+                  <div style={{ display: "flex", flexDirection: "column" as const, alignItems: "center", gap: 4, flexShrink: 0 }}>
                     <div style={{ display: "flex", gap: 3, alignItems: "flex-end" }}>
                       {[1, 2, 3].map(i => {
                         const filled = level === "high" ? 3 : level === "mid" ? 2 : 1;
@@ -142,17 +167,11 @@ export default function MatchPage() {
                     </div>
                     <span style={{ fontSize: 9, fontFamily: "var(--font-mono)", color }}>{SIM_LABEL[level]}</span>
                   </div>
+
                   <button onClick={() => handleSelect(c.animal_id)} disabled={submitting}
-                    style={{ minWidth: 44, minHeight: 44, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--moss)", color: "var(--paper)", border: "none", cursor: submitting ? "not-allowed" : "pointer" }}
-                    aria-label="選擇這隻">
-                    <ThumbsUp size={18} />
+                    style={{ minWidth: 60, minHeight: 44, borderRadius: 10, padding: "0 12px", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--moss)", color: "var(--paper)", border: "none", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "var(--font-heading)", fontSize: 13, flexShrink: 0 }}>
+                    就是牠
                   </button>
-                </div>
-                <div style={{ padding: "0 14px 8px", display: "flex", alignItems: "center", gap: 4 }}>
-                  <MapPin size={9} style={{ color: c.nearby ? "var(--moss)" : "var(--ink-soft)" }} />
-                  <span style={{ fontSize: 9, fontFamily: "var(--font-mono)", color: c.nearby ? "var(--moss)" : "var(--ink-soft)" }}>
-                    {c.nearby ? "附近曾出現" : "不常在這附近出現"}
-                  </span>
                 </div>
               </div>
             );
@@ -160,8 +179,8 @@ export default function MatchPage() {
         </div>
 
         <button onClick={() => router.push(`/capture/${sightingId}/new`)}
-          style={{ width: "100%", marginTop: 12, padding: "13px 0", borderRadius: 10, border: "1px solid var(--line)", color: "var(--ink-soft)", backgroundColor: "var(--paper-raised)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>
-          都不是，這是新的
+          style={{ width: "100%", marginTop: 12, padding: "13px 0", borderRadius: 10, border: "1px solid var(--line)", color: "var(--ink-soft)", backgroundColor: "var(--paper-raised)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44 }}>
+          都不是，這是新的個體
         </button>
       </div>
     </div>

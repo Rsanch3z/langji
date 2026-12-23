@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import { ThumbsUp, ThumbsDown, UsersThree } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
+import { cachedFetch, invalidateCache } from "@/lib/page-cache";
 
 interface VoteCase {
   case_id: string;
@@ -228,20 +229,13 @@ export default function VotesPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/votes")
-      .then(r => r.json())
+    cachedFetch<{ cases?: VoteCase[]; error?: string }>("/api/votes")
       .then(d => {
-        if (d.error) {
-          setError(d.error);
-        } else {
-          setCases(d.cases ?? []);
-        }
+        if (d.error) setError(d.error);
+        else setCases(d.cases ?? []);
         setLoading(false);
       })
-      .catch(() => {
-        setError("載入失敗");
-        setLoading(false);
-      });
+      .catch(() => { setError("載入失敗"); setLoading(false); });
   }, []);
 
   async function handleVote(caseId: string, agree: boolean | null) {
@@ -250,6 +244,7 @@ export default function VotesPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ agree }),
     });
+    invalidateCache("/api/votes");
   }
 
   return (

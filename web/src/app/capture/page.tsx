@@ -202,7 +202,7 @@ export default function CapturePage() {
     tryGps();
   }
 
-  useEffect(() => { tryGps(); }, [tryGps]);
+  useEffect(() => { setTimeout(tryGps, 0); }, [tryGps]);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -298,7 +298,7 @@ export default function CapturePage() {
             )}
           </button>
 
-          <input ref={fileRef} type="file" accept="image/*" capture="environment"
+          <input ref={fileRef} type="file" accept="image/*"
             onChange={handleFileChange} style={{ display: "none" }} />
 
           {uploadError && (

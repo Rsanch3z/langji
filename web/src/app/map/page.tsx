@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
+import { cachedFetch } from "@/lib/page-cache";
 
 type AnimalMarker = {
   animal_id: string;
@@ -118,8 +119,7 @@ export default function MapPage() {
 
   // 載入動物資料 + 合作機構
   useEffect(() => {
-    fetch("/api/map")
-      .then(r => r.json())
+    cachedFetch<{ markers: AnimalMarker[]; partners: PartnerPin[] }>("/api/map")
       .then(d => {
         setAnimals(d.markers ?? []);
         setPartners(d.partners ?? []);

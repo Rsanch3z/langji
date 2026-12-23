@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { UserCircle, Medal, PencilSimple, Check, X, Scissors } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
+import { cachedFetch, invalidateCache } from "@/lib/page-cache";
 
 interface Profile {
   nickname: string;
@@ -262,8 +263,7 @@ export default function MePage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetch("/api/me")
-      .then(r => r.json())
+    cachedFetch<MeData & { error?: string }>("/api/me")
       .then(d => {
         if (d.error) setError(d.error);
         else setData(d as MeData);
@@ -300,6 +300,7 @@ export default function MePage() {
     if (editAvatar) form.append("avatar", editAvatar);
     const res = await fetch("/api/me", { method: "PATCH", body: form });
     if (res.ok) {
+      invalidateCache("/api/me");
       setData(prev => prev ? {
         ...prev,
         profile: { ...prev.profile, nickname: editNickname.trim(), avatar_url: editAvatarPreview ?? prev.profile.avatar_url },

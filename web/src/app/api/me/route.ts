@@ -136,17 +136,17 @@ export async function PATCH(request: NextRequest) {
   if (avatarFile) {
     const bytes = await avatarFile.arrayBuffer();
     const avatarPath = `avatars/${user.id}.jpg`;
-    await db.storage.from("photos").upload(avatarPath, bytes, {
+    const { error: uploadErr } = await db.storage.from("photos").upload(avatarPath, bytes, {
       contentType: "image/jpeg",
       upsert: true,
     });
+    if (uploadErr) return NextResponse.json({ error: uploadErr.message }, { status: 500 });
     updates.avatar_path = avatarPath;
   }
 
   const { error } = await db
     .from("profiles")
-    .update(updates)
-    .eq("id", user.id);
+    .upsert({ id: user.id, ...updates }, { onConflict: "id" });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });

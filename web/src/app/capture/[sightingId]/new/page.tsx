@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { CaretLeft, SealCheck } from "@phosphor-icons/react";
 
@@ -24,6 +24,7 @@ export default function NewAnimalPage() {
   const router = useRouter();
   const { sightingId } = useParams<{ sightingId: string }>();
 
+  const [cropUrl, setCropUrl] = useState<string | null>(null);
   const [species, setSpecies] = useState<Species>("cat");
   const [coatColor, setCoatColor] = useState<string | null>(null);
   const [coatPattern, setCoatPattern] = useState<string | null>(null);
@@ -34,6 +35,16 @@ export default function NewAnimalPage() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch(`/api/sightings/${sightingId}`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.crop_url) setCropUrl(d.crop_url);
+        if (d.species) setSpecies(d.species as Species);
+      })
+      .catch(() => {});
+  }, [sightingId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -100,9 +111,23 @@ export default function NewAnimalPage() {
           <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>新增動物</h1>
         </div>
 
-        <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", marginBottom: 20, lineHeight: 1.6 }}>
-          填寫特徵幫助 AI 在之後的目擊中辨識牠是不是同一隻。
-        </p>
+        {/* 照片預覽 */}
+        {cropUrl && (
+          <div style={{ marginBottom: 16, display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ width: 72, height: 72, borderRadius: 10, overflow: "hidden", flexShrink: 0 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={cropUrl} alt="目擊照片" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            </div>
+            <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
+              填寫特徵幫助 AI 在之後的目擊中辨識牠是不是同一隻。
+            </p>
+          </div>
+        )}
+        {!cropUrl && (
+          <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", marginBottom: 20, lineHeight: 1.6 }}>
+            填寫特徵幫助 AI 在之後的目擊中辨識牠是不是同一隻。
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
 
