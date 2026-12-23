@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { WarningCircle, Scissors } from "@phosphor-icons/react";
+import { WarningCircle, Package } from "@phosphor-icons/react";
 
 interface TrapTask {
   task_id: string;
@@ -132,7 +132,7 @@ export default function OrgTrapPage() {
     <div style={{ padding: "28px 28px 48px", maxWidth: 900 }}>
       {/* Header */}
       <div style={{ marginBottom: 24, display: "flex", alignItems: "center", gap: 10 }}>
-        <Scissors size={22} color="var(--ochre)" weight="fill" />
+        <Package size={22} color="var(--ochre)" weight="fill" />
         <div>
           <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)" }}>
             誘捕任務
@@ -167,7 +167,7 @@ export default function OrgTrapPage() {
           {/* Tasks table */}
           {tasks.length === 0 ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "48px 0", textAlign: "center" }}>
-              <Scissors size={40} color="var(--ink-soft)" weight="duotone" />
+              <Package size={40} color="var(--ink-soft)" weight="duotone" />
               <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-soft)" }}>目前沒有進行中的誘捕任務</p>
             </div>
           ) : (

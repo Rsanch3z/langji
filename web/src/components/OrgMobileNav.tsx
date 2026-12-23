@@ -1,12 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/org", label: "概覽" },
   { href: "/org/animals", label: "動物" },
   { href: "/org/review", label: "裁定" },
+  { href: "/org/announce", label: "宣導" },
   { href: "/org/trap", label: "誘捕" },
+  { href: "/org/partners", label: "夥伴" },
+  { href: "/org/trappers", label: "誘捕員" },
   { href: "/org/reports", label: "報表" },
 ];
 
@@ -36,9 +40,10 @@ export default function OrgMobileNav() {
         const active =
           href === "/org" ? currentPath === "/org" : currentPath.startsWith(href);
         return (
-          <a
+          <Link
             key={href}
             href={href}
+            prefetch
             style={{
               padding: "0 12px",
               height: "100%",
@@ -54,7 +59,7 @@ export default function OrgMobileNav() {
             }}
           >
             {label}
-          </a>
+          </Link>
         );
       })}
     </div>
