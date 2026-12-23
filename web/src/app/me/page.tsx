@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { UserCircle, Medal, PencilSimple, Check, X, Scissors } from "@phosphor-icons/react";
+import { UserCircle, Medal, Check, X, Scissors } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
 import { cachedFetch, invalidateCache } from "@/lib/page-cache";
 import { createClient } from "@/lib/supabase";
@@ -390,8 +390,8 @@ export default function MePage() {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>{data.profile.nickname}</h1>
-                    <button onClick={startEdit} style={{ padding: 6, borderRadius: 8, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", cursor: "pointer", display: "flex", alignItems: "center" }} aria-label="編輯個人資料">
-                      <PencilSimple size={14} color="var(--ink-soft)" />
+                    <button onClick={startEdit} style={{ padding: "4px 10px", borderRadius: 8, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)" }} aria-label="編輯個人資料">
+                      編輯
                     </button>
                   </div>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginTop: 4 }}>

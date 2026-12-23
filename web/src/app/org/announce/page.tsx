@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Plus, PencilSimple, Trash, X, Check, WarningCircle } from "@phosphor-icons/react";
+import { X, Check, WarningCircle } from "@phosphor-icons/react";
 
 type AnnouncementKind = "education" | "emergency" | "tnr_event" | "adoption" | "notice";
 
@@ -284,9 +284,6 @@ function AnnouncePageContent() {
         <button
           onClick={openNewForm}
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
             padding: "8px 14px",
             borderRadius: 8,
             backgroundColor: "var(--moss)",
@@ -298,8 +295,7 @@ function AnnouncePageContent() {
             fontWeight: 600,
           }}
         >
-          <Plus size={15} weight="bold" />
-          新增宣導
+          + 新增宣導
         </button>
       </div>
 
@@ -812,17 +808,17 @@ function AnnouncePageContent() {
                   onClick={() => openEditForm(a)}
                   title="編輯"
                   style={{
-                    padding: "5px 7px",
+                    padding: "5px 10px",
                     borderRadius: 7,
                     border: "1px solid var(--line)",
                     backgroundColor: "transparent",
                     color: "var(--ink-soft)",
                     cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
+                    fontFamily: "var(--font-body)",
+                    fontSize: 12,
                   }}
                 >
-                  <PencilSimple size={14} />
+                  編輯
                 </button>
                 <button
                   onClick={() => handleDelete(a.id)}
@@ -838,7 +834,7 @@ function AnnouncePageContent() {
                     alignItems: "center",
                   }}
                 >
-                  <Trash size={14} />
+                  <X size={14} />
                 </button>
               </div>
             </div>

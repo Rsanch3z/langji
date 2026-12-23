@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase";
-import { Buildings, CheckCircle, CaretLeft, SignIn } from "@phosphor-icons/react";
+import { Buildings, SealCheck, CaretLeft, PawPrint } from "@phosphor-icons/react";
 
 type OrgType = "gov_dept" | "ngo" | "vet_hospital" | "shelter" | "station";
 
@@ -63,7 +63,7 @@ export default function OrgApplyPage() {
       <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px" }}>
         <div style={{ width: "100%", maxWidth: 360, textAlign: "center" }}>
           <div style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: "var(--moss)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
-            <SignIn size={32} color="var(--paper)" weight="fill" />
+            <PawPrint size={32} color="var(--paper)" weight="fill" />
           </div>
           <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", marginBottom: 12 }}>請先登入</h2>
           <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.7, marginBottom: 32 }}>
@@ -83,7 +83,7 @@ export default function OrgApplyPage() {
       <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px" }}>
         <div style={{ width: "100%", maxWidth: 360, textAlign: "center" }}>
           <div style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: "var(--moss)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
-            <CheckCircle size={32} color="var(--paper)" weight="fill" />
+            <SealCheck size={32} color="var(--paper)" weight="fill" />
           </div>
           <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", marginBottom: 12 }}>申請已送出</h2>
           <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.7, marginBottom: 32 }}>

@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { PawPrint, WarningCircle, X, Check, CaretRight, ShieldCheck, DownloadSimple } from "@phosphor-icons/react";
+import { PawPrint, WarningCircle, X, Check, ShieldCheck, DownloadSimple } from "@phosphor-icons/react";
 import Link from "next/link";
 
 interface OrgAnimal {
@@ -408,7 +408,7 @@ function AnimalRow({
           }}
           title="查看詳情"
         >
-          <CaretRight size={14} />
+          ›
         </Link>
       </div>
 

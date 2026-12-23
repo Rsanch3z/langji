@@ -3,7 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
-import { WarningCircle, PawPrint, Plus, CaretRight } from "@phosphor-icons/react";
+import { WarningCircle, PawPrint } from "@phosphor-icons/react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import { cachedFetch } from "@/lib/page-cache";
@@ -173,7 +173,7 @@ export default function ActionPage() {
                   <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)" }}>我的誘捕任務</h2>
                   {trapStatus?.registered && (
                     <Link href="/trap/new" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--persimmon)", fontFamily: "var(--font-heading)", textDecoration: "none" }}>
-                      <Plus size={14} /> 新增任務
+                      + 新增任務
                     </Link>
                   )}
                 </div>
@@ -196,7 +196,7 @@ export default function ActionPage() {
                             {task.status} · {new Date(task.created_at).toLocaleDateString("zh-TW")}
                           </p>
                         </div>
-                        <CaretRight size={16} color="var(--ink-soft)" />
+                        ›
                       </Link>
                     ))}
                   </div>

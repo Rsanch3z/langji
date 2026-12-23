@@ -11,7 +11,7 @@ import {
   Stethoscope,
   UsersThree,
   Flag,
-  Megaphone,
+  WarningCircle,
 } from "@phosphor-icons/react";
 
 interface NavItem {
@@ -70,7 +70,7 @@ export default function OrgSidebar() {
     {
       href: "/org/announce",
       label: "宣導管理",
-      icon: <Megaphone size={18} weight={currentPath === "/org/announce" ? "fill" : "regular"} color={currentPath === "/org/announce" ? "var(--moss)" : "var(--ink-soft)"} />,
+      icon: <WarningCircle size={18} weight={currentPath === "/org/announce" ? "fill" : "regular"} color={currentPath === "/org/announce" ? "var(--moss)" : "var(--ink-soft)"} />,
     },
     {
       href: "/org/trap",

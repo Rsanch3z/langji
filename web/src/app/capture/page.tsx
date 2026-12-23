@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, MapPin, Warning, CaretLeft, CheckCircle, Crosshair, X } from "@phosphor-icons/react";
+import { Camera, MapPin, Warning, CaretLeft, SealCheck, Crosshair, X } from "@phosphor-icons/react";
 
 type LocSource = "gps" | "exif" | "manual";
 type LocState =
@@ -125,7 +125,7 @@ function LocBar({ loc, onRetry, onManual }: {
       `GPS 定位（±${Math.round(loc.accuracy)}m）`;
     return (
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--moss)", backgroundColor: "var(--paper-raised)" }}>
-        <CheckCircle size={16} color="var(--moss)" weight="fill" />
+        <SealCheck size={16} color="var(--moss)" weight="fill" />
         <span style={{ fontSize: 13, fontFamily: "var(--font-mono)", color: "var(--moss)" }}>{label}</span>
       </div>
     );
