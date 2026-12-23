@@ -26,7 +26,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing photo or location" }, { status: 400 });
   }
 
-  // 2. 呼叫 AI 偵測
+  // 2. 每日上傳上限 30 次（SPEC Q11）
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count: todayCount } = await db
+    .from("sightings")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .gte("taken_at", since24h);
+  if ((todayCount ?? 0) >= 30) {
+    return NextResponse.json({ error: "每日上傳上限為 30 次，請明天再試" }, { status: 429 });
+  }
+
+  // 3. 呼叫 AI 偵測
   const detectForm = new FormData();
   detectForm.append("file", file);
   const detectRes = await fetch(`${AI_URL}/detect`, {

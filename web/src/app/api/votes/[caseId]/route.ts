@@ -21,7 +21,19 @@ async function resolveCase(
   const agreeCount = (allVotes ?? []).filter(v => v.agree === true).length;
   const disagreeCount = (allVotes ?? []).filter(v => v.agree === false).length;
 
-  const shouldPass = agreeCount >= 2 && (disagreeCount === 0 || agreeCount > disagreeCount);
+  // 收藏者總數（排除 sighting 上傳者）— 決定 1 人特例（SPEC §5.4）
+  const { count: collectorCount } = await db
+    .from("collections")
+    .select("animal_id", { count: "exact", head: true })
+    .eq("animal_id", animalId)
+    .neq("user_id", sightingUserId);
+
+  const onlyOneCollector = (collectorCount ?? 0) <= 1;
+
+  // 1 位收藏者：該 1 票同意即通過；多位收藏者：≥2 票且同意>反對
+  const shouldPass = onlyOneCollector
+    ? agreeCount >= 1 && disagreeCount === 0
+    : agreeCount >= 2 && (disagreeCount === 0 || agreeCount > disagreeCount);
   const shouldEscalate = disagreeCount > 0 && disagreeCount >= agreeCount;
 
   if (!shouldPass && !shouldEscalate) return "open";

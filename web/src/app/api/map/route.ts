@@ -23,7 +23,7 @@ export async function GET() {
   // 最近一筆 confirmed sighting 的座標（依動物聚合）
   const { data: sightings } = await db
     .from("sightings")
-    .select("animal_id, lat, lng, crop_path, taken_at, animals!inner(id, species, name, status, coat_color)")
+    .select("animal_id, lat, lng, crop_path, taken_at, animals!inner(id, species, name, status, coat_color, is_protected)")
     .eq("status", "confirmed")
     .eq("kind", "field")
     .in("animals.status", ["active", "provisional"])
@@ -45,8 +45,9 @@ export async function GET() {
     if (!s.animal_id || seen.has(s.animal_id)) continue;
     seen.add(s.animal_id);
 
-    const animal = s.animals as unknown as { id: string; species: string; name: string | null; status: string };
+    const animal = s.animals as unknown as { id: string; species: string; name: string | null; status: string; is_protected: boolean };
     const collected = myAnimalIds.has(s.animal_id);
+    const protected_ = animal.is_protected;
 
     let photo_url: string | null = null;
     if (collected && s.crop_path) {
@@ -54,13 +55,16 @@ export async function GET() {
       photo_url = data?.signedUrl ?? null;
     }
 
+    // 受保護動物：1km 網格；未收藏：0.5km 網格（SPEC §8.1）
+    const lat = protected_ ? Math.round(s.lat / 0.01) * 0.01 : collected ? s.lat : snapGrid(s.lat);
+    const lng = protected_ ? Math.round(s.lng / 0.01) * 0.01 : collected ? s.lng : snapGrid(s.lng);
+
     markers.push({
       animal_id: s.animal_id,
       species: animal.species,
       name: animal.name,
-      // 未收藏：精確座標不傳前端，對齊到網格（SPEC 8.1）
-      lat: collected ? s.lat : snapGrid(s.lat),
-      lng: collected ? s.lng : snapGrid(s.lng),
+      lat,
+      lng,
       collected,
       photo_url,
     });

@@ -151,3 +151,41 @@ export async function PATCH(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
+
+export async function DELETE() {
+  const auth = await createServerSupabase();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const db = createServiceSupabase();
+
+  // 1. 匿名化目擊紀錄（保留資料，移除身份連結）
+  await db.from("sightings").update({ user_id: null }).eq("user_id", user.id);
+
+  // 2. 刪除收藏、投票、點數、誘捕員狀態
+  await Promise.all([
+    db.from("collections").delete().eq("user_id", user.id),
+    db.from("votes").delete().eq("user_id", user.id),
+    db.from("points_ledger").delete().eq("user_id", user.id),
+    db.from("trapper_status").delete().eq("user_id", user.id),
+    db.from("trap_interest").delete().eq("user_id", user.id),
+  ]);
+
+  // 3. 刪除頭像
+  const { data: profile } = await db
+    .from("profiles")
+    .select("avatar_path")
+    .eq("id", user.id)
+    .single();
+  if (profile?.avatar_path) {
+    await db.storage.from("photos").remove([profile.avatar_path]);
+  }
+
+  // 4. 刪除個人資料
+  await db.from("profiles").delete().eq("id", user.id);
+
+  // 5. 刪除 Auth 帳號（需 service role admin API）
+  await db.auth.admin.deleteUser(user.id);
+
+  return NextResponse.json({ ok: true });
+}

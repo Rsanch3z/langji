@@ -59,11 +59,13 @@ export async function GET(
           .createSignedUrl(s.crop_path, 3600);
         cropUrl = data?.signedUrl ?? null;
       }
+      // 受保護動物座標對齊 ~1km 網格（SPEC §8.1）
+      const fuzz = animal.is_protected;
       return {
         id: s.id,
         taken_at: s.taken_at,
-        lat: s.lat,
-        lng: s.lng,
+        lat: fuzz ? Math.round(s.lat / 0.01) * 0.01 : s.lat,
+        lng: fuzz ? Math.round(s.lng / 0.01) * 0.01 : s.lng,
         crop_url: cropUrl,
         similarity: s.similarity,
       };
