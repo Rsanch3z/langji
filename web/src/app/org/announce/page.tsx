@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Plus, PencilSimple, Trash, X, Check } from "@phosphor-icons/react";
+import { useState, useEffect, useCallback, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { Plus, PencilSimple, Trash, X, Check, WarningCircle } from "@phosphor-icons/react";
 
 type AnnouncementKind = "education" | "emergency" | "tnr_event" | "adoption" | "notice";
 
@@ -26,8 +27,10 @@ const KIND_LABELS: Record<AnnouncementKind, string> = {
   notice: "一般公告",
 };
 
+// Teal/moss for education, persimmon/red for emergency, ochre/amber for tnr_event,
+// moss for adoption, ink-soft/gray for notice
 const KIND_COLORS: Record<AnnouncementKind, string> = {
-  education: "var(--moss)",
+  education: "#2a9d8f",   // teal (distinct from moss green)
   emergency: "var(--persimmon)",
   tnr_event: "var(--ochre)",
   adoption: "var(--moss)",
@@ -55,6 +58,7 @@ const EMPTY_FORM: FormState = {
 };
 
 function KindBadge({ kind }: { kind: AnnouncementKind }) {
+  const color = KIND_COLORS[kind];
   return (
     <span
       style={{
@@ -64,8 +68,9 @@ function KindBadge({ kind }: { kind: AnnouncementKind }) {
         fontSize: 11,
         fontFamily: "var(--font-mono)",
         fontWeight: 600,
-        color: KIND_COLORS[kind],
-        backgroundColor: KIND_COLORS[kind] + "18",
+        color: color,
+        backgroundColor: color + "1a",
+        border: `1px solid ${color}33`,
         whiteSpace: "nowrap",
       }}
     >
@@ -83,7 +88,11 @@ function formatDate(iso: string | null) {
   });
 }
 
-export default function AnnouncePage() {
+function AnnouncePageContent() {
+  const searchParams = useSearchParams();
+  const animalIdParam = searchParams.get("animal_id");
+  const kindParam = searchParams.get("kind") as AnnouncementKind | null;
+
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +103,9 @@ export default function AnnouncePage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Publishing toggle state
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const fetchAnnouncements = useCallback(async () => {
     setLoading(true);
@@ -113,6 +125,20 @@ export default function AnnouncePage() {
   useEffect(() => {
     fetchAnnouncements();
   }, [fetchAnnouncements]);
+
+  // If navigated from animal detail page, pre-open the form with pre-filled kind
+  useEffect(() => {
+    if (animalIdParam && !showForm) {
+      const validKinds: AnnouncementKind[] = ["education", "emergency", "tnr_event", "adoption", "notice"];
+      const preKind = kindParam && validKinds.includes(kindParam) ? kindParam : "notice";
+      setEditingId(null);
+      setForm({ ...EMPTY_FORM, kind: preKind });
+      setFormError(null);
+      setShowForm(true);
+    }
+    // Only run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function openNewForm() {
     setEditingId(null);
@@ -196,6 +222,32 @@ export default function AnnouncePage() {
     }
   }
 
+  async function handleTogglePublish(a: Announcement) {
+    if (togglingId) return;
+    setTogglingId(a.id);
+    try {
+      const res = await fetch(`/api/org/announcements/${a.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_published: !a.is_published }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error ?? "操作失敗");
+        return;
+      }
+      setAnnouncements((prev) =>
+        prev.map((item) =>
+          item.id === a.id ? { ...item, is_published: !item.is_published } : item
+        )
+      );
+    } catch {
+      alert("網路錯誤，請再試一次");
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
   return (
     <div style={{ padding: "28px 24px", maxWidth: 800 }}>
       {/* Header */}
@@ -250,6 +302,33 @@ export default function AnnouncePage() {
           新增宣導
         </button>
       </div>
+
+      {/* "From animal page" notice */}
+      {animalIdParam && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "10px 14px",
+            borderRadius: 8,
+            backgroundColor: "var(--ochre)1a",
+            border: "1px solid var(--ochre)44",
+            marginBottom: 16,
+          }}
+        >
+          <WarningCircle size={15} color="var(--ochre)" weight="fill" />
+          <span
+            style={{
+              fontFamily: "var(--font-body)",
+              fontSize: 13,
+              color: "var(--ochre)",
+            }}
+          >
+            從動物頁面跳轉：動物 ID {animalIdParam.slice(0, 8)}…
+          </span>
+        </div>
+      )}
 
       {/* Inline form */}
       {showForm && (
@@ -636,21 +715,38 @@ export default function AnnouncePage() {
                   }}
                 >
                   <KindBadge kind={a.kind} />
-                  <span
+                  {/* Publish toggle button */}
+                  <button
+                    onClick={() => handleTogglePublish(a)}
+                    disabled={togglingId === a.id}
+                    title={a.is_published ? "點擊取消發布" : "點擊發布"}
                     style={{
-                      display: "inline-block",
-                      padding: "2px 7px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "2px 8px",
                       borderRadius: 5,
                       fontSize: 11,
                       fontFamily: "var(--font-mono)",
                       color: a.is_published ? "var(--moss)" : "var(--ink-soft)",
                       backgroundColor: a.is_published
-                        ? "var(--moss)18"
-                        : "var(--ink-soft)18",
+                        ? "var(--moss)1a"
+                        : "var(--paper)",
+                      border: `1px solid ${a.is_published ? "var(--moss)44" : "var(--line)"}`,
+                      cursor: togglingId === a.id ? "not-allowed" : "pointer",
+                      opacity: togglingId === a.id ? 0.6 : 1,
+                      transition: "opacity 0.15s",
                     }}
                   >
-                    {a.is_published ? "已發布" : "草稿"}
-                  </span>
+                    {a.is_published ? (
+                      <>
+                        <Check size={10} weight="bold" />
+                        已發布
+                      </>
+                    ) : (
+                      "草稿"
+                    )}
+                  </button>
                 </div>
                 <p
                   style={{
@@ -750,5 +846,19 @@ export default function AnnouncePage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AnnouncePage() {
+  return (
+    <Suspense fallback={
+      <div style={{ padding: "28px 24px" }}>
+        <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)" }}>
+          載入中…
+        </p>
+      </div>
+    }>
+      <AnnouncePageContent />
+    </Suspense>
   );
 }

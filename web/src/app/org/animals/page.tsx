@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { PawPrint, WarningCircle, X, Check, CaretRight, ShieldCheck } from "@phosphor-icons/react";
+import { PawPrint, WarningCircle, X, Check, CaretRight, ShieldCheck, DownloadSimple } from "@phosphor-icons/react";
 import Link from "next/link";
 
 interface OrgAnimal {
@@ -505,8 +505,27 @@ export default function OrgAnimalsPage() {
   return (
     <div style={{ padding: "28px 28px 48px" }}>
       {/* Page title */}
-      <div style={{ marginBottom: 16 }}>
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)" }}>動物管理</h1>
+      <div style={{ marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", margin: 0 }}>動物管理</h1>
+        <button
+          onClick={() => window.open("/api/org/export", "_blank")}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "8px 14px",
+            borderRadius: 8,
+            border: "1px solid var(--line)",
+            backgroundColor: "transparent",
+            color: "var(--ink-soft)",
+            cursor: "pointer",
+            fontFamily: "var(--font-body)",
+            fontSize: 13,
+          }}
+        >
+          <DownloadSimple size={15} />
+          匯出 CSV
+        </button>
       </div>
 
       {/* Filter bar */}

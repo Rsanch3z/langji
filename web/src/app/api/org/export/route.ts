@@ -32,7 +32,7 @@ export async function GET() {
   // 3. Query animals (active + provisional)
   const { data: animals, error } = await db
     .from("animals")
-    .select("id, species, name, status, coat_color, ear_notch, neuter_status, sex, created_at")
+    .select("id, species, name, status, coat_color, ear_notch, neuter_status, sex, is_protected, created_at")
     .in("status", ["active", "provisional"])
     .order("created_at", { ascending: true });
 
@@ -43,11 +43,11 @@ export async function GET() {
 
   if (!animals || animals.length === 0) {
     // Return empty CSV with headers
-    const headers = "id,species,name,status,coat_color,ear_notch,neuter_status,sex,lat,lng,sighting_count,latest_sighting_at,created_at\n";
+    const headers = "id,species,name,status,coat_color,ear_notch,neuter_status,sex,is_protected,lat,lng,sighting_count,latest_sighting_at,created_at\n";
     return new NextResponse(headers, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="animals.csv"',
+        "Content-Disposition": 'attachment; filename="langji-animals.csv"',
       },
     });
   }
@@ -77,7 +77,7 @@ export async function GET() {
   }
 
   // 5. Build CSV
-  const csvHeader = "id,species,name,status,coat_color,ear_notch,neuter_status,sex,lat,lng,sighting_count,latest_sighting_at,created_at\n";
+  const csvHeader = "id,species,name,status,coat_color,ear_notch,neuter_status,sex,is_protected,lat,lng,sighting_count,latest_sighting_at,created_at\n";
   const csvRows = animals.map((a) => {
     const latest = latestMap.get(a.id);
     const row = [
@@ -89,6 +89,7 @@ export async function GET() {
       escapeCsvField(a.ear_notch),
       escapeCsvField(a.neuter_status),
       escapeCsvField(a.sex),
+      escapeCsvField(a.is_protected ? "true" : "false"),
       escapeCsvField(latest?.lat ?? null),
       escapeCsvField(latest?.lng ?? null),
       escapeCsvField(countMap.get(a.id) ?? 0),
@@ -103,7 +104,7 @@ export async function GET() {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="animals.csv"',
+      "Content-Disposition": 'attachment; filename="langji-animals.csv"',
     },
   });
 }
