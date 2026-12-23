@@ -2,7 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CaretLeft, Package, WarningCircle, PawPrint } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
@@ -14,6 +14,14 @@ interface AnimalOption {
 }
 
 export default function TrapNewPage() {
+  return (
+    <Suspense fallback={<div style={{ height: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--ink-soft)" }}>載入中…</p></div>}>
+      <TrapNewContent />
+    </Suspense>
+  );
+}
+
+function TrapNewContent() {
   const router = useRouter();
   const params = useSearchParams();
   const presetAnimalId = params.get("animal_id");
