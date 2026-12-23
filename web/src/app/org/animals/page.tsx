@@ -4,9 +4,8 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { PawPrint, WarningCircle, X, Check, CaretRight } from "@phosphor-icons/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Cat, Dog, WarningCircle, PawPrint, X, Check } from "@phosphor-icons/react";
 
 interface OrgAnimal {
   id: string;
@@ -60,46 +59,6 @@ const SEX_LABEL: Record<string, string> = {
   unknown: "不明",
 };
 
-function OrgTopNav() {
-  const path = usePathname();
-  const links = [
-    { href: "/org", label: "概覽" },
-    { href: "/org/animals", label: "動物管理" },
-  ];
-  return (
-    <div style={{
-      display: "flex",
-      alignItems: "center",
-      gap: 0,
-      padding: "0 16px",
-      borderBottom: "1px solid var(--line)",
-      backgroundColor: "var(--paper-raised)",
-      flexShrink: 0,
-    }}>
-      {links.map(({ href, label }) => {
-        const active = path === href;
-        return (
-          <Link
-            key={href}
-            href={href}
-            prefetch
-            style={{
-              padding: "14px 16px",
-              fontFamily: "var(--font-body)",
-              fontSize: 14,
-              color: active ? "var(--ochre)" : "var(--ink-soft)",
-              textDecoration: "none",
-              borderBottom: active ? "2px solid var(--ochre)" : "2px solid transparent",
-              marginBottom: -1,
-            }}
-          >
-            {label}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
 
 function Badge({ label, color }: { label: string; color: string }) {
   return (
@@ -347,68 +306,88 @@ function AnimalRow({
       marginBottom: 10,
     }}>
       {/* Row content */}
-      <button
-        onClick={onToggle}
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          gap: 12,
-          padding: "12px 14px",
-          width: "100%",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          textAlign: "left",
-        }}
-      >
-        {/* Species icon */}
-        <div style={{
-          width: 36,
-          height: 36,
-          borderRadius: 10,
-          backgroundColor: animal.species === "cat" ? "var(--ochre)" + "22" : "var(--moss)" + "22",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-        }}>
-          {animal.species === "cat"
-            ? <Cat size={18} color="var(--ochre)" weight="fill" />
-            : <Dog size={18} color="var(--moss)" weight="fill" />
-          }
-        </div>
-
-        {/* Info */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
-            <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
-              {displayName}
-            </span>
-            <Badge label={EAR_NOTCH_LABEL[animal.ear_notch] ?? animal.ear_notch} color={EAR_NOTCH_COLOR[animal.ear_notch] ?? "var(--ink-soft)"} />
-            <Badge label={NEUTER_LABEL[animal.neuter_status] ?? animal.neuter_status} color={NEUTER_COLOR[animal.neuter_status] ?? "var(--ink-soft)"} />
+      <div style={{ display: "flex" }}>
+        <button
+          onClick={onToggle}
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 12,
+            padding: "12px 14px",
+            flex: 1,
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            textAlign: "left",
+          }}
+        >
+          {/* Species icon */}
+          <div style={{
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            backgroundColor: animal.species === "cat" ? "var(--ochre)" + "22" : "var(--moss)" + "22",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}>
+            <PawPrint
+              size={18}
+              color={animal.species === "cat" ? "var(--ochre)" : "var(--moss)"}
+              weight="fill"
+            />
           </div>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", marginBottom: 2 }}>
-            {SEX_LABEL[animal.sex] ?? animal.sex} · {animal.coat_color} · {animal.sighting_count} 次目擊
-          </p>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)" }}>
-            📍 {latLng}
-          </p>
-        </div>
 
-        {/* Expand indicator */}
-        <span style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: 12,
-          color: "var(--ochre)",
-          flexShrink: 0,
-          marginTop: 2,
-          transform: expanded ? "rotate(180deg)" : "none",
-          transition: "transform 0.2s",
-          display: "inline-block",
-        }}>
-          ▾
-        </span>
-      </button>
+          {/* Info */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
+              <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+                {displayName}
+              </span>
+              <Badge label={EAR_NOTCH_LABEL[animal.ear_notch] ?? animal.ear_notch} color={EAR_NOTCH_COLOR[animal.ear_notch] ?? "var(--ink-soft)"} />
+              <Badge label={NEUTER_LABEL[animal.neuter_status] ?? animal.neuter_status} color={NEUTER_COLOR[animal.neuter_status] ?? "var(--ink-soft)"} />
+            </div>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", marginBottom: 2 }}>
+              {SEX_LABEL[animal.sex] ?? animal.sex} · {animal.coat_color} · {animal.sighting_count} 次目擊
+            </p>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)" }}>
+              {latLng}
+            </p>
+          </div>
+
+          {/* Expand indicator */}
+          <span style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: 12,
+            color: "var(--ochre)",
+            flexShrink: 0,
+            marginTop: 2,
+            transform: expanded ? "rotate(180deg)" : "none",
+            transition: "transform 0.2s",
+            display: "inline-block",
+          }}>
+            ▾
+          </span>
+        </button>
+
+        {/* Detail link */}
+        <Link
+          href={`/org/animals/${animal.id}`}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            padding: "12px 12px",
+            color: "var(--ink-soft)",
+            textDecoration: "none",
+            borderLeft: "1px solid var(--line)",
+            alignSelf: "stretch",
+          }}
+          title="查看詳情"
+        >
+          <CaretRight size={14} />
+        </Link>
+      </div>
 
       {/* Edit drawer (inline expand) */}
       {expanded && (
@@ -482,27 +461,14 @@ export default function OrgAnimalsPage() {
   ];
 
   return (
-    <div style={{
-      height: "100dvh",
-      display: "flex",
-      flexDirection: "column",
-      backgroundColor: "var(--paper)",
-    }}>
-      {/* Header */}
-      <div style={{
-        padding: "20px 16px 12px",
-        flexShrink: 0,
-      }}>
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>
-          機構後台
-        </h1>
+    <div style={{ padding: "28px 28px 48px" }}>
+      {/* Page title */}
+      <div style={{ marginBottom: 16 }}>
+        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)" }}>動物管理</h1>
       </div>
 
-      {/* Top Nav */}
-      <OrgTopNav />
-
       {/* Filter bar */}
-      <div style={{ padding: "12px 16px 8px", flexShrink: 0 }}>
+      <div style={{ marginBottom: 16 }}>
         {/* Species filter */}
         <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
           {speciesOptions.map(({ value, label }) => {
@@ -555,7 +521,7 @@ export default function OrgAnimalsPage() {
       </div>
 
       {/* Animal list */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "8px 16px 32px" }}>
+      <div>
         {loading ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {Array.from({ length: 5 }).map((_, i) => (

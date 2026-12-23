@@ -6,13 +6,13 @@ import { useEffect, useState } from "react";
 import { Medal, Trophy } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
 
-type Board = { nickname: string; count?: number; points?: number }[];
-type Tab = "found" | "points";
+type Board = { nickname: string; count?: number }[];
+type Tab = "found" | "neuter";
 
 export default function LeaderboardPage() {
   const [tab, setTab] = useState<Tab>("found");
   const [found, setFound] = useState<Board>([]);
-  const [points, setPoints] = useState<Board>([]);
+  const [neuter, setNeuter] = useState<Board>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -20,12 +20,12 @@ export default function LeaderboardPage() {
       .then(r => r.json())
       .then(d => {
         setFound(d.found ?? []);
-        setPoints(d.points ?? []);
+        setNeuter(d.neuter ?? []);
         setLoading(false);
       });
   }, []);
 
-  const board = tab === "found" ? found : points;
+  const board = tab === "found" ? found : neuter;
 
   return (
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)", maxWidth: 390, margin: "0 auto" }}>
@@ -37,7 +37,7 @@ export default function LeaderboardPage() {
         </div>
         {/* Tab switcher */}
         <div style={{ display: "flex", gap: 8 }}>
-          {([["found", "發現榜"], ["points", "點數榜"]] as [Tab, string][]).map(([t, label]) => (
+          {([["found", "發現榜"], ["neuter", "絕育榜"]] as [Tab, string][]).map(([t, label]) => (
             <button key={t} onClick={() => setTab(t)}
               style={{ flex: 1, padding: "10px 0", borderRadius: 10, fontSize: 14, fontFamily: "var(--font-heading)", cursor: "pointer", backgroundColor: tab === t ? "var(--moss)" : "var(--paper-raised)", color: tab === t ? "var(--paper)" : "var(--ink-soft)", border: tab === t ? "none" : "1px solid var(--line)" }}>
               {label}
@@ -72,10 +72,10 @@ export default function LeaderboardPage() {
                   <span style={{ flex: 1, fontSize: 15, fontFamily: "var(--font-heading)", color: "var(--ink)" }}>{row.nickname}</span>
                   <div style={{ textAlign: "right" }}>
                     <p style={{ fontFamily: "var(--font-mono)", fontSize: 18, color: scoreColor, lineHeight: 1 }}>
-                      {tab === "found" ? row.count : row.points}
+                      {row.count}
                     </p>
                     <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", marginTop: 2 }}>
-                      {tab === "found" ? "次目擊" : "點"}
+                      {tab === "found" ? "次發現" : "次絕育"}
                     </p>
                   </div>
                 </div>

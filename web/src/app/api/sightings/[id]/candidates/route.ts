@@ -51,7 +51,7 @@ export async function GET(
       .from("sightings")
       .select("crop_path")
       .eq("animal_id", c.animal_id)
-      .eq("status", "confirmed")
+      .in("status", ["confirmed", "pending"])
       .order("taken_at", { ascending: false })
       .limit(1)
       .maybeSingle();

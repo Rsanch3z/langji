@@ -81,7 +81,7 @@ export default function NewAnimalPage() {
         <SealCheck size={28} color="var(--paper)" weight="fill" />
       </div>
       <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 24, color: "var(--ink)", marginBottom: 12 }}>新動物已建立！</h2>
-      <p style={{ fontSize: 14, color: "var(--ink-soft)", lineHeight: 1.7 }}>機構或其他使用者確認後<br />牠會正式出現在圖鑑中。</p>
+      <p style={{ fontSize: 14, color: "var(--ink-soft)", lineHeight: 1.7 }}>資料已儲存，當第二位使用者目擊同一隻時<br />牠會出現在圖鑑中。</p>
       <button onClick={() => router.push("/capture")}
         style={{ marginTop: 32, padding: "13px 32px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
         繼續拍照

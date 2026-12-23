@@ -48,7 +48,7 @@ export async function POST(
 
   // 開 vote_case（confirm_match），12 小時後轉機構（SPEC §5.4）
   const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
-  const { data: voteCase } = await db
+  const { data: voteCase, error: caseErr } = await db
     .from("vote_cases")
     .insert({
       sighting_id: sightingId,
@@ -61,5 +61,11 @@ export async function POST(
     .select("id")
     .single();
 
-  return NextResponse.json({ vote_case_id: voteCase?.id, expires_at: expiresAt });
+  if (caseErr || !voteCase) {
+    // Roll back sighting status so user can retry
+    await db.from("sightings").update({ status: "draft", animal_id: null, similarity: null }).eq("id", sightingId);
+    return NextResponse.json({ error: "Failed to create review case" }, { status: 500 });
+  }
+
+  return NextResponse.json({ vote_case_id: voteCase.id, expires_at: expiresAt });
 }

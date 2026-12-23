@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, MapPin, Clock } from "@phosphor-icons/react";
+import { CaretLeft, MapPin, HourglassMedium, Cat, Dog } from "@phosphor-icons/react";
 
 interface Candidate {
   animal_id: string;
@@ -38,6 +38,7 @@ export default function MatchPage() {
   const [loading, setLoading] = useState(true);
   const [pageState, setPageState] = useState<PageState>("selecting");
   const [submitting, setSubmitting] = useState(false);
+  const [matchError, setMatchError] = useState("");
 
   useEffect(() => {
     fetch(`/api/sightings/${sightingId}/candidates`)
@@ -52,13 +53,19 @@ export default function MatchPage() {
 
   async function handleSelect(animalId: string) {
     setSubmitting(true);
+    setMatchError("");
     const res = await fetch(`/api/sightings/${sightingId}/match`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ animal_id: animalId }),
     });
     setSubmitting(false);
-    if (res.ok) setPageState("pending");
+    if (res.ok) {
+      setPageState("pending");
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setMatchError((d as { error?: string }).error ?? "送出失敗，請再試一次");
+    }
   }
 
   if (loading) return (
@@ -71,7 +78,7 @@ export default function MatchPage() {
     return (
       <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px", textAlign: "center" }}>
         <div style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: "var(--ochre)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
-          <Clock size={28} color="var(--paper)" weight="bold" />
+          <HourglassMedium size={28} color="var(--paper)" weight="bold" />
         </div>
         <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 24, color: "var(--ink)", marginBottom: 12 }}>審核中</h2>
         <p style={{ fontSize: 14, color: "var(--ink-soft)", lineHeight: 1.7, maxWidth: 280 }}>
@@ -93,7 +100,7 @@ export default function MatchPage() {
         {/* Header */}
         <div style={{ padding: "16px 0 8px", display: "flex", alignItems: "center", gap: 8 }}>
           <button onClick={() => router.back()} style={{ minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", background: "none", border: "none", cursor: "pointer" }} aria-label="返回">
-            <ArrowLeft size={22} color="var(--ink)" />
+            <CaretLeft size={22} color="var(--ink)" />
           </button>
           <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>選擇最像的個體</h1>
         </div>
@@ -136,8 +143,10 @@ export default function MatchPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={c.photo_url} alt={nameDisplay} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     ) : (
-                      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <span style={{ fontSize: 20 }}>{c.species === "cat" ? "🐱" : "🐶"}</span>
+                      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--paper-raised)" }}>
+                        {c.species === "cat"
+                          ? <Cat size={28} color="var(--ink-soft)" weight="duotone" />
+                          : <Dog size={28} color="var(--ink-soft)" weight="duotone" />}
                       </div>
                     )}
                   </div>
@@ -177,6 +186,10 @@ export default function MatchPage() {
             );
           })}
         </div>
+
+        {matchError && (
+          <p style={{ marginTop: 8, fontSize: 13, color: "var(--persimmon)", padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--persimmon)" }}>{matchError}</p>
+        )}
 
         <button onClick={() => router.push(`/capture/${sightingId}/new`)}
           style={{ width: "100%", marginTop: 12, padding: "13px 0", borderRadius: 10, border: "1px solid var(--line)", color: "var(--ink-soft)", backgroundColor: "var(--paper-raised)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44 }}>
