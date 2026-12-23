@@ -19,7 +19,6 @@ const ORG_TYPE_LABELS: Record<OrgType, string> = {
 
 export default function OrgApplyPage() {
   const router = useRouter();
-  const supabase = createClient();
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [orgName, setOrgName] = useState("");
   const [orgType, setOrgType] = useState<OrgType>("gov_dept");
@@ -33,8 +32,8 @@ export default function OrgApplyPage() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setAuthed(!!data.user));
-  }, [supabase]);
+    createClient().auth.getUser().then(({ data }) => setAuthed(!!data.user));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
