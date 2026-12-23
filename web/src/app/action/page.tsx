@@ -3,7 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
-import { Prohibit, PawPrint, Plus, CaretRight } from "@phosphor-icons/react";
+import { WarningCircle, PawPrint, Plus, CaretRight } from "@phosphor-icons/react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import { cachedFetch } from "@/lib/page-cache";
@@ -150,7 +150,7 @@ export default function ActionPage() {
               {!trapStatus?.registered ? (
                 <div style={{ padding: "20px 16px", borderRadius: 14, border: "1px solid var(--ochre)", backgroundColor: "rgba(195,152,70,0.07)", marginBottom: 16 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                    <Prohibit size={18} color="var(--ochre)" weight="fill" />
+                    <WarningCircle size={18} color="var(--ochre)" weight="fill" />
                     <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>尚未登記為誘捕員</span>
                   </div>
                   <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6, marginBottom: 14 }}>
@@ -186,7 +186,7 @@ export default function ActionPage() {
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {(trapStatus?.active_tasks ?? []).map(task => (
-                      <Link key={task.id} href={`/trap/${task.id}`}
+                      <Link key={task.id} href={`/trap/tasks/${task.id}`}
                         style={{ display: "flex", alignItems: "center", gap: 12, padding: "13px 14px", borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", textDecoration: "none" }}>
                         <div style={{ flex: 1 }}>
                           <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 2 }}>
