@@ -21,12 +21,13 @@ export async function GET() {
   const myAnimalIds = new Set((myCollections ?? []).map(c => c.animal_id));
 
   // 最近一筆 confirmed sighting 的座標（依動物聚合）
+  // 注意：不在此處過濾 animals.status，PostgREST join filter 在某些版本不穩定
+  // 改在應用層判斷（下方 for loop）
   const { data: sightings } = await db
     .from("sightings")
     .select("animal_id, lat, lng, crop_path, taken_at, animals!inner(id, species, name, status, coat_color, is_protected)")
     .eq("status", "confirmed")
     .eq("kind", "field")
-    .in("animals.status", ["active", "provisional"])
     .order("taken_at", { ascending: false });
 
   // 每隻動物只取最新一筆
@@ -46,6 +47,8 @@ export async function GET() {
     seen.add(s.animal_id);
 
     const animal = s.animals as unknown as { id: string; species: string; name: string | null; status: string; is_protected: boolean };
+    // 只顯示 active 和 provisional 動物
+    if (!["active", "provisional"].includes(animal.status)) continue;
     const collected = myAnimalIds.has(s.animal_id);
     // SPEC §5.5: provisional animals only visible to their collector
     if (animal.status === "provisional" && !collected) continue;
