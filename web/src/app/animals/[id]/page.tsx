@@ -369,10 +369,11 @@ export default function AnimalPage() {
     NeuterIcon = SealCheck;
     neuterColor = "var(--moss)";
     neuterLabel = "已確認絕育";
-  } else if (
-    animal.neuter_status === "likely_not_neutered" ||
-    animal.neuter_status === "unconfirmed"
-  ) {
+  } else if (animal.neuter_status === "confirmed_intact") {
+    NeuterIcon = WarningCircle;
+    neuterColor = "var(--persimmon)";
+    neuterLabel = "已確認未絕育";
+  } else if (animal.neuter_status === "possibly_intact") {
     NeuterIcon = WarningCircle;
     neuterColor = "var(--ochre)";
     neuterLabel = "可能未絕育";
@@ -443,13 +444,12 @@ export default function AnimalPage() {
             width: 44,
             height: 44,
             borderRadius: "var(--radius-btn)",
-            backgroundColor: "rgba(31,42,36,0.55)",
+            backgroundColor: "rgba(31,42,36,0.72)",
             border: "none",
             cursor: "pointer",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            backdropFilter: "blur(4px)",
           }}
         >
           <CaretLeft size={22} color="var(--paper)" weight="bold" />
@@ -465,11 +465,10 @@ export default function AnimalPage() {
               width: 44,
               height: 44,
               borderRadius: "var(--radius-btn)",
-              backgroundColor: "rgba(31,42,36,0.55)",
+              backgroundColor: "rgba(31,42,36,0.72)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              backdropFilter: "blur(4px)",
             }}
           >
             <ShieldCheck size={22} color="var(--moss)" weight="fill" />

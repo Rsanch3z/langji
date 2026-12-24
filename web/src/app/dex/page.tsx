@@ -203,6 +203,14 @@ export default function DexPage() {
       flexDirection: "column",
       backgroundColor: "var(--paper)",
     }}>
+      {/* SVG filter for silhouettes — desaturates to grey */}
+      <svg style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }} aria-hidden>
+        <defs>
+          <filter id="silhouette-filter">
+            <feColorMatrix type="saturate" values="0" />
+          </filter>
+        </defs>
+      </svg>
       {/* Header */}
       <div style={{ padding: "20px 16px 12px", flexShrink: 0 }}>
         <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", marginBottom: 4 }}>

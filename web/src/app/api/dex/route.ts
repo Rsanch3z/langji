@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
         .from("animals")
         .select("id")
         .in("id", candidateIds)
-        .in("status", ["active", "provisional"]);
+        .eq("status", "active");
       nearbyAnimalIds = new Set((nearbyAnimals ?? []).map(a => a.id));
     }
   }
