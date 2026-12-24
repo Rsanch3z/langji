@@ -1,0 +1,153 @@
+# Handwritten routing policy schema for VirtualModel; do not overwrite with auto-generated API schemas.
+$schema: "http://json-schema.org/draft-06/schema#"
+
+title: networkservices v1alpha1 VirtualModel routing policy schema
+description: Routing policy YAML validation schema for VirtualModel resources.
+type: object
+additionalProperties: false
+required:
+- interfaces
+- routingRules
+properties:
+  apiVersion:
+    description: |-
+      Policy API version matching `networkservices.<universe_domain>/v1alpha1`.
+    type: string
+  kind:
+    description: Resource kind (`VirtualModel`).
+    type: string
+    enum:
+    - VirtualModel
+  metadata:
+    description: Metadata fields for the VirtualModel resource.
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        description: Short ID of the VirtualModel resource.
+        type: string
+      displayName:
+        description: Human-readable display name for the VirtualModel.
+        type: string
+      description:
+        description: |-
+          Human-readable description of the VirtualModel. Maximum length is
+          1024 characters.
+        type: string
+      etag:
+        description: |-
+          Optional entity tag for optimistic concurrency control on updates.
+        type: string
+      labels:
+        description: Set of label tags associated with the VirtualModel resource.
+        type: object
+        additionalProperties:
+          type: string
+  targets:
+    description: Data plane targets to which this routing policy attaches.
+    type: object
+    additionalProperties: false
+    required:
+    - resources
+    properties:
+      resources:
+        description: |-
+          List of AgentGateway target resource URIs (1 to 10 entries when
+          populated, or an empty list to specify no targets).
+        type: array
+        items:
+          type: string
+  interfaces:
+    description: Client-facing model interfaces intercepted by the gateway.
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required:
+      - url
+      - apiStandard
+      - model
+      properties:
+        url:
+          description: Endpoint or custom gateway URL exposed to clients.
+          type: string
+        protocolBinding:
+          description: Transport protocol binding (defaults to `HTTP_JSON`).
+          type: string
+          enum:
+          - HTTP_JSON
+          - PROTOCOL_BINDING_UNSPECIFIED
+        apiStandard:
+          description: Inference API standard served at this interface.
+          type: string
+          enum:
+          - ANTHROPIC_MESSAGES_V1
+          - API_STANDARD_UNSPECIFIED
+          - GENERATE_CONTENT
+          - OPEN_AI_CHAT_V1
+        wrappingProtocol:
+          description: |-
+            Optional outer wrapping protocol (`RAW_PREDICT` is supported only
+            with `OPEN_AI_CHAT_V1` or `ANTHROPIC_MESSAGES_V1`).
+          type: string
+          enum:
+          - RAW_PREDICT
+          - WRAPPING_PROTOCOL_UNSPECIFIED
+        model:
+          description: Model identifier exposed on this interface.
+          type: string
+        publisher:
+          description: Optional publisher identifier (for example `google`).
+          type: string
+  routingRules:
+    description: Ordered routing rules evaluated for matching requests.
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          description: Optional identifier for the routing rule.
+          type: string
+        static:
+          description: |-
+            Static target ModelEndpoint resource name
+            (`projects/{project}/locations/{location}/modelEndpoints/{model_endpoint}`
+            or
+            `//agentregistry.<universe_domain>/projects/{project}/locations/{location}/modelEndpoints/{model_endpoint}`).
+          type: string
+        priorityWithHealthcheck:
+          description: |-
+            Priority-ordered candidate ModelEndpoints with passive health check
+            failure status codes.
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - modelEndpoint
+            properties:
+              modelEndpoint:
+                description: |-
+                  Candidate ModelEndpoint resource name
+                  (`projects/{project}/locations/{location}/modelEndpoints/{model_endpoint}`
+                  or
+                  `//agentregistry.<universe_domain>/projects/{project}/locations/{location}/modelEndpoints/{model_endpoint}`).
+                type: string
+              failureStatusCodes:
+                description: HTTP status codes that trigger failover.
+                type: array
+                items:
+                  type: integer
+      oneOf:
+      - required:
+        - static
+      - required:
+        - priorityWithHealthcheck
+  defaultModelEndpoint:
+    description: |-
+      Fallback ModelEndpoint resource name
+      (`projects/{project}/locations/{location}/modelEndpoints/{model_endpoint}`
+      or
+      `//agentregistry.<universe_domain>/projects/{project}/locations/{location}/modelEndpoints/{model_endpoint}`).
+    type: string

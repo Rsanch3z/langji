@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { SealCheck, PawPrint, MapPin } from "@phosphor-icons/react";
+import { warmCache } from "@/lib/page-cache";
 
 type Mode = "login" | "register";
 
@@ -53,6 +54,7 @@ export default function LoginPage() {
       if (signUpError) { setError(signUpError.message); setLoading(false); return; }
       if (signUpData.session) {
         await requestLocationPermission();
+        warmCache();
         if (nextPath?.startsWith("/")) { window.location.href = nextPath; return; }
         const { data: { user: newUser } } = await supabase.auth.getUser();
         if (newUser) {
@@ -68,6 +70,7 @@ export default function LoginPage() {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) { setError("帳號或密碼不正確"); setLoading(false); return; }
       await requestLocationPermission();
+      warmCache();
       if (nextPath?.startsWith("/")) { window.location.href = nextPath; return; }
       const { data: { user: signedInUser } } = await supabase.auth.getUser();
       if (signedInUser) {

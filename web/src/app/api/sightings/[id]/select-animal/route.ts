@@ -17,6 +17,14 @@ export async function POST(
     file_path?: string;
   };
 
+  const { x1, y1, x2, y2 } = body.box ?? {};
+  if ([x1, y1, x2, y2].some(v => typeof v !== "number" || v < 0 || v > 20000 || isNaN(v))) {
+    return NextResponse.json({ error: "Invalid box" }, { status: 400 });
+  }
+  if (x2 <= x1 || y2 <= y1) {
+    return NextResponse.json({ error: "Invalid box dimensions" }, { status: 400 });
+  }
+
   const db = createServiceSupabase();
 
   const { data: sighting } = await db

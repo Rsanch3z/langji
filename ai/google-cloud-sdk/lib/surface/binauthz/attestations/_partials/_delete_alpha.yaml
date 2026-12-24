@@ -1,0 +1,56 @@
+# -*- coding: utf-8 -*- #
+# Copyright 2026 Google LLC. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+- release_tracks:
+  - ALPHA
+  hints:
+    read_only: false
+  # TODO(b/587013460): Remove hidden once ready for public Alpha launch.
+  hidden: true
+  help_text:
+    brief: Delete a Binary Authorization attestation.
+    description: |-
+      Permanently deletes an attestation in a given project and regional location
+      (`global` is not supported). Deleting an attestation immediately removes
+      it from future policy evaluations and does not delete any source Artifact
+      Registry attachment from which it was ingested.
+
+      Prompts for confirmation before deleting unless `--quiet` is specified.
+    examples: |-
+      To delete attestation `my-attestation` in `us-central1`, run:
+
+        $ {command} my-attestation --location=us-central1
+  arguments:
+    params:
+    - help_text: |-
+        Resource name or ID of the attestation to delete.
+        Example:
+        `projects/123456789/locations/us-central1/attestations/my-attestation`.
+      is_positional: true
+      is_primary_resource: true
+      resource_spec: !REF googlecloudsdk.command_lib.binauthz.policies_resources:projects_locations_attestations
+      required: true
+  request:
+    api_version: v2alpha
+    collection:
+    - binaryauthorization.projects.locations.attestations
+    # TODO(b/589704183): Switch to SUPPORTED once binauthz v2 supports REP.
+    regional_endpoint_compatibility: NOT_SUPPORTED
+  async:
+    collection:
+    - binaryauthorization.projects.locations.operations
+  input:
+    confirmation_prompt: |-
+      You are about to permanently delete attestation [{__name__}] in [{locationsId}].
+      Deleting an attestation immediately removes it from future policy evaluations and may cause policy evaluations relying on it to fail.

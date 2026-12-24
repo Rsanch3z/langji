@@ -13,6 +13,7 @@ const BODY_SIZES = [
   { value: "小", label: "小" },
   { value: "中", label: "中" },
   { value: "大", label: "大" },
+  { value: "不確定", label: "不確定" },
 ];
 const EAR_NOTCH_OPTIONS = [
   { value: "left",    label: "左耳剪" },

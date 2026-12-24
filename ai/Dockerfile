@@ -27,6 +27,10 @@ CLIPVisionModelWithProjection.from_pretrained("openai/clip-vit-base-patch32")
 print("Models cached.")
 EOF
 
-EXPOSE 8000
+# HF Spaces 要求 7860；EC2 或本機用 8000
+ARG PORT=7860
+ENV PORT=${PORT}
 
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+EXPOSE ${PORT}
+
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT}"]

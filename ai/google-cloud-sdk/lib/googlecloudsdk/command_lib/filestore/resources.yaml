@@ -1,0 +1,129 @@
+project:
+  name: project
+  collection: file.projects
+  attributes:
+  - parameter_name: projectsId
+    attribute_name: project
+    help: |
+      The project name.
+    property: core/project
+
+zone:
+  name: zone
+  collection: file.projects.locations
+  attributes:
+  - &zone
+    parameter_name: locationsId
+    attribute_name: zone
+    help: |
+      The zone of the Filestore {resource}.
+    property: filestore/zone
+  disable_auto_completers: false
+
+region:
+  name: region
+  collection: file.projects.locations
+  attributes:
+  - &region
+    parameter_name: locationsId
+    attribute_name: region
+    help: |
+      The region of the Filestore {resource}.
+    property: filestore/region
+  disable_auto_completers: false
+
+location:
+  name: location
+  collection: file.projects.locations
+  attributes:
+  - &location
+    parameter_name: locationsId
+    attribute_name: location
+    help: |
+      The location of the Filestore {resource}.
+    property: filestore/location
+  disable_auto_completers: false
+
+instance:
+  name: instance
+  collection: file.projects.locations.instances
+  request_id_field: instanceId
+  attributes:
+  - *zone
+  - parameter_name: instancesId
+    attribute_name: instance
+    help: The name of the Filestore instance.
+  disable_auto_completers: false
+
+instance_with_generic_location:
+  name: instance
+  collection: file.projects.locations.instances
+  request_id_field: instanceId
+  attributes:
+  - *location
+  - parameter_name: instancesId
+    attribute_name: instance
+    help: The name of the Filestore instance.
+  disable_auto_completers: false
+
+snapshot:
+  name: snapshot
+  collection: file.projects.locations.snapshots
+  request_id_field: snapshotId
+  attributes:
+  - parameter_name: snapshotsId
+    attribute_name: snapshot
+    help: The name of the Filestore snapshot.
+  disable_auto_completers: false
+
+backup:
+  name: backup
+  collection: file.projects.locations.backups
+  request_id_field: backupId
+  attributes:
+  - parameter_name: backupId
+    attribute_name: backup
+    help: The name of the Filestore backup.
+  disable_auto_completers: false
+
+# The optional --location of `volume-pools list`. It has no property fallthrough,
+# because omitting --location lists volume pools in all locations. As a resource
+# attribute, it also selects the regional endpoint when regional/endpoint_mode
+# is set.
+volume_pool_list_location:
+  name: location
+  collection: file.projects.locations
+  attributes:
+  - parameter_name: locationsId
+    attribute_name: location
+    help: |
+      Location of the volume pools to list. If omitted, volume pools in all
+      locations are listed.
+  disable_auto_completers: false
+
+volume_pool:
+  name: volume pool
+  collection: file.projects.locations.volumePools
+  request_id_field: volumePoolId
+  attributes:
+  - *location
+  - parameter_name: volumePoolsId
+    attribute_name: volume_pool
+    help: The name of the Filestore volume pool.
+  disable_auto_completers: false
+
+volume:
+  name: volume
+  collection: file.projects.locations.volumePools.volumes
+  request_id_field: volumeId
+  attributes:
+  - *location
+  # A separate attribute so the non-anchor flag is spelled --volume-pool. A
+  # hyphenated attribute name cannot be used as an anchor (positional) name.
+  - parameter_name: volumePoolsId
+    attribute_name: volume-pool
+    help: The Filestore volume pool of the {resource}.
+  - parameter_name: volumesId
+    attribute_name: volume
+    help: The name of the Filestore volume.
+  disable_auto_completers: false

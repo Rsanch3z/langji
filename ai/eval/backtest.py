@@ -26,24 +26,24 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
+import urllib.request
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import torch
+import onnxruntime as ort
 from PIL import Image
 from tqdm import tqdm
-from transformers import AutoImageProcessor, AutoModel
 
 # ── 設定 ──────────────────────────────────────────────────────
-DEVICE = (
-    "mps" if torch.backends.mps.is_available()
-    else "cuda" if torch.cuda.is_available()
-    else "cpu"
-)
 MODEL_ID = "open-noodle/pet-recognition-large"
 MODEL_VERSION = "pet-recognition-large-v1"
+MODEL_URL = "https://huggingface.co/open-noodle/pet-recognition-large/resolve/main/recognition/model.onnx"
+MODEL_CACHE = Path.home() / ".cache" / "langji" / "pet_recognition_large.onnx"
 IMG_SIZE = 224
+IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+IMAGENET_STD  = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 # 回測比例
 ADJUST_RATIO = 0.5     # 動物總數中調整組比例
@@ -67,28 +67,30 @@ class Animal(NamedTuple):
 
 
 # ── 模型 ──────────────────────────────────────────────────────
-def load_model():
-    print(f"Loading {MODEL_ID} on {DEVICE}…")
-    processor = AutoImageProcessor.from_pretrained(MODEL_ID)
-    model = AutoModel.from_pretrained(MODEL_ID).to(DEVICE)
-    model.eval()
-    return processor, model
+def load_model() -> ort.InferenceSession:
+    if not MODEL_CACHE.exists():
+        MODEL_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        print(f"Downloading ONNX model from HuggingFace…")
+        def _progress(count, block, total):
+            pct = int(count * block * 100 / total) if total > 0 else 0
+            print(f"\r  {min(pct, 100)}%", end="", flush=True)
+        urllib.request.urlretrieve(MODEL_URL, MODEL_CACHE, _progress)
+        print()
+    print(f"Loading {MODEL_ID} (ONNX)…")
+    providers = ["CoreMLExecutionProvider", "CPUExecutionProvider"]
+    session = ort.InferenceSession(str(MODEL_CACHE), providers=providers)
+    print(f"  Input:  {session.get_inputs()[0].name} {session.get_inputs()[0].shape}")
+    print(f"  Output: {session.get_outputs()[0].name} {session.get_outputs()[0].shape}")
+    return session
 
 
-@torch.no_grad()
-def embed_image(path: str, processor, model) -> np.ndarray:
+def embed_image(path: str, session: ort.InferenceSession) -> np.ndarray:
     img = Image.open(path).convert("RGB").resize((IMG_SIZE, IMG_SIZE), Image.LANCZOS)
-    inputs = processor(images=img, return_tensors="pt").to(DEVICE)
-    outputs = model(**inputs)
-
-    if hasattr(outputs, "pooler_output") and outputs.pooler_output is not None:
-        vec = outputs.pooler_output.squeeze(0)
-    else:
-        vec = outputs.last_hidden_state[:, 0, :].squeeze(0)
-
-    vec = vec.float().cpu().numpy()
-    norm = np.linalg.norm(vec)
-    return vec / (norm + 1e-8)
+    arr = np.array(img, dtype=np.float32) / 255.0          # [H,W,3]
+    arr = (arr - IMAGENET_MEAN) / IMAGENET_STD              # ImageNet norm
+    arr = arr.transpose(2, 0, 1)[np.newaxis]                # [1,3,H,W]
+    vec = session.run(["embedding"], {"input": arr})[0][0]  # [512], already L2-normed
+    return vec.astype(np.float64)
 
 
 # ── 資料載入 ──────────────────────────────────────────────────
@@ -124,7 +126,7 @@ def load_dataset(dataset_name: str, data_root: Path) -> list[Animal]:
 
 
 # ── 回測邏輯 ──────────────────────────────────────────────────
-def run_split(animals: list[Animal], processor, model, split_name: str):
+def run_split(animals: list[Animal], session: ort.InferenceSession, split_name: str):
     """
     對一個分割（調整組 or 測試組）執行回測，回傳指標 dict。
     """
@@ -141,7 +143,7 @@ def run_split(animals: list[Animal], processor, model, split_name: str):
     # 嵌入所有已知動物的 DB 照片（每張個別存，查詢時取最高值，SPEC 7.3）
     db_vecs: dict[str, list[np.ndarray]] = {}
     for animal in tqdm(known, desc="  Embedding DB"):
-        db_vecs[animal.animal_id] = [embed_image(p, processor, model) for p in animal.db_paths]
+        db_vecs[animal.animal_id] = [embed_image(p, session) for p in animal.db_paths]
 
     db_ids = list(db_vecs.keys())
 
@@ -151,7 +153,7 @@ def run_split(animals: list[Animal], processor, model, split_name: str):
 
     for animal in tqdm(known, desc="  Querying known"):
         for qpath in animal.query_paths:
-            qvec = embed_image(qpath, processor, model)
+            qvec = embed_image(qpath, session)
             # 每隻動物的相似度 = 其 DB 向量中的最高值（SPEC 7.3）
             sims = np.array([
                 max(float(qvec @ v) for v in db_vecs[aid])
@@ -173,7 +175,7 @@ def run_split(animals: list[Animal], processor, model, split_name: str):
     for animal in tqdm(strangers, desc="  Querying strangers"):
         all_imgs = animal.db_paths + animal.query_paths
         for qpath in all_imgs:
-            qvec = embed_image(qpath, processor, model)
+            qvec = embed_image(qpath, session)
             sims = np.array([
                 max(float(qvec @ v) for v in db_vecs[aid])
                 for aid in db_ids
@@ -271,7 +273,7 @@ def main():
         print("No datasets found. Create data/<dataset>/<animal_id>/<images>.")
         sys.exit(1)
 
-    processor, model = load_model()
+    session = load_model()
 
     results: dict = {
         "model_version": MODEL_VERSION,
@@ -291,8 +293,8 @@ def main():
         adjust_set = animals[:n_adjust]
         test_set = animals[n_adjust:]
 
-        adj = run_split(adjust_set, processor, model, "adjust")
-        tst = run_split(test_set, processor, model, "test") if test_set else None
+        adj = run_split(adjust_set, session, "adjust")
+        tst = run_split(test_set, session, "test") if test_set else None
 
         t_high = adj["t_high"] if adj else 0.9
         print(f"\n  T_high ({species}): {t_high:.4f}")

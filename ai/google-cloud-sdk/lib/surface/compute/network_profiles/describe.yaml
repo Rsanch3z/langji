@@ -1,0 +1,25 @@
+- release_tracks: [ALPHA, BETA, GA, PREVIEW]
+  hints:
+    read_only: true
+  help_text:
+    brief: "Describe a network profile."
+    description: "Describe a network profile."
+    examples: |
+      To retrieve a single network profile and print its properties, run the following command:
+      $ {command} my-network-profile
+  request:
+    ALPHA:
+      api_version: alpha
+    BETA:
+      api_version: beta
+    collection: compute.networkProfiles
+  arguments:
+    resource:
+      help_text: |
+        Unique identifier or fully qualified resource path of the network
+        profile to describe. This value can be provided as a simple string
+        representing the short name of the profile (for example,
+        `core-network-profile`) or as a complete structural resource identifier
+        (for example,
+        `projects/production-project/global/networkProfiles/core-network-profile`).
+      spec: !REF googlecloudsdk.command_lib.compute.resources:network_profile

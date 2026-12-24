@@ -37,7 +37,7 @@ export default function OrgApplyPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (authed === false) {
+    if (authed === false || authed === null) {
       router.push("/login?next=/org/apply");
       return;
     }

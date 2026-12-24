@@ -1,0 +1,940 @@
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package pipeline_models;
+
+import "google/protobuf/struct.proto";
+import "orchestration_pipelines_models/pipeline_v1_model/protos/validation.proto";
+
+/////////////////////////
+// Pipeline Models
+////////////////////////
+message OrchestrationPipeline {
+  string model_version = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  string pipeline_id = 2 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64,
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  string description = 3 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  PipelineRunner runner = 4 [
+    (pipeline_models.validation.disallow_zero_enum) = true,
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  string owner = 5 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_#-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 32,
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  // Structural container: runner-scoped without min_version so version checks
+  // report on specific child fields (e.g., defaults.retry_policy).
+  Defaults defaults = 6 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.supported_on) = { runner: "airflow" }
+  ];
+  // Structural container: runner-scoped without min_version so version checks
+  // report on specific trigger branches (e.g., triggers[0].schedule).
+  // Can be empty.
+  repeated Trigger triggers = 7 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow" }
+  ];
+  // Structural container: runner-scoped without min_version so version checks
+  // report on specific action branches (e.g., actions[0].python).
+  repeated Action actions = 8 [
+    (pipeline_models.validation.min_items) = 1,
+    (pipeline_models.validation.supported_on) = { runner: "airflow" }
+  ];
+  // Validation for items in repeated fields (e.g. regex for each tag) is not
+  // supported by field options and should be handled in custom logic.
+  // Each tag should match: ^[a-zA-Z0-9_-]{1,32}$
+  // Can be empty.
+  repeated string tags = 9 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  Notification notifications = 10 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  // Parameters that can be passed to the pipeline when triggered at runtime.
+  map<string, Parameter> parameters = 11 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  // Dynamic CEL expression bindings keyed by field path.
+  map<string, string> dynamic_bindings = 12 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+}
+
+message Parameter {
+  enum Type {
+    type_undefined = 0;
+    string = 1;
+    number = 2;
+    boolean = 3;
+    array = 4;
+  }
+  // The expected data type of the parameter.
+  Type type = 1 [(pipeline_models.validation.disallow_zero_enum) = true];
+  // The default value to use if the parameter is not provided during trigger.
+  // google.protobuf.Value is used to support polymorphic types (string, number, bool, list).
+  google.protobuf.Value default_value = 2 [
+    json_name = "default",
+    (pipeline_models.validation.is_required) = true
+  ];
+  // An optional description of what the parameter is used for.
+  string description = 3;
+}
+
+enum PipelineRunner {
+  pipeline_runner_undefined = 0;
+  airflow = 1;
+}
+
+enum TriggerRule {
+  trigger_rule_undefined = 0;
+  all_success = 1;
+  all_failed = 2;
+  all_done = 3;
+  one_failed = 4;
+  one_success = 5;
+  always = 6;
+}
+
+message Defaults {
+  string project_id = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true,
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  string location = 2 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true,
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  ExecutionConfig execution_config = 3 [
+    deprecated = true,
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+  RetryPolicy retry_policy = 4 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+  ];
+}
+
+message ExecutionConfig {
+  // Per proto3 design, scalar fields like int32 have a default value (0) and
+  // cannot be truly 'required'. The `min_value` option is used instead.
+  int32 retries = 1 [
+    deprecated = true,
+    (pipeline_models.validation.min_value) = 0
+  ];
+}
+
+/////////////////////////
+// Retry Policies
+/////////////////////////
+message FixedDelayStrategy {
+  // ISO 8601 duration or standard time string (e.g., "30s", "5m").
+  string retry_delay = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_iso8601_duration) = true
+  ];
+}
+
+message ExponentialBackoffStrategy {
+  string initial_delay = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_iso8601_duration) = true
+  ];
+  string max_delay = 2 [
+    (pipeline_models.validation.is_iso8601_duration) = true
+  ];
+  // Setting multiplier explicitly (including 2.0 or 0.0) requires Airflow 3.3+
+  // (BackoffRetryPolicy); omit on earlier versions. Default: 2.0.
+  optional double multiplier = 3 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "3.3" }
+  ];
+  // Setting randomize_jitter explicitly (including false) requires Airflow 3.3+
+  // (BackoffRetryPolicy); omit on earlier versions. Default: false.
+  optional bool randomize_jitter = 4 [
+    (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "3.3" }
+  ];
+}
+
+message RetryPolicy {
+  // Hard ceiling on maximum retry attempts across all strategies.
+  optional int32 max_retries = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.min_value) = 0
+  ];
+
+  oneof strategy {
+    FixedDelayStrategy fixed_delay = 2;
+    ExponentialBackoffStrategy exponential_backoff = 3;
+  }
+}
+
+message OnPipelineFailure {
+  repeated string email = 1 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message OnPipelineSuccess {
+  repeated string email = 1 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message Notification {
+  OnPipelineFailure on_pipeline_failure = 1;
+  OnPipelineSuccess on_pipeline_success = 2;
+}
+
+/////////////////////////
+// Triggers
+////////////////////////
+message ScheduleTrigger {
+  string interval = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_cron_expression) = true
+  ];
+  string start_time = 2 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_iso8601_timestamp) = true
+  ];
+  // Cross-field validation (e.g. end_time > start_time) should be handled
+  // in custom validation logic.
+  string end_time = 3 [(pipeline_models.validation.is_iso8601_timestamp) = true];
+  bool catchup = 4; // Default: false.
+  string timezone = 5 [(pipeline_models.validation.is_iana_timezone) = true]; // Defaults to "UTC" if not provided.
+}
+
+message Trigger {
+  oneof trigger {
+    ScheduleTrigger schedule = 1 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+  }
+}
+
+/////////////////////////
+// Engines
+////////////////////////
+message LocalEngine {}
+
+message BigQueryEngine {
+  string location = 1 [(pipeline_models.validation.is_parameterizable) = true];
+  string destination_table = 2 [(pipeline_models.validation.is_parameterizable) = true];
+  repeated string impersonation_chain = 3 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message DataprocOnGceEngine {
+  oneof config {
+    DataprocExistingClusterConfiguration existing_cluster = 1;
+    DataprocEphemeralConfiguration ephemeral_cluster = 2;
+  }
+}
+
+message DataprocExistingClusterConfiguration {
+  string cluster_name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  string location = 2 [(pipeline_models.validation.is_parameterizable) = true];
+  string project_id = 3 [(pipeline_models.validation.is_parameterizable) = true];
+  repeated string impersonation_chain = 4 [(pipeline_models.validation.is_parameterizable) = true];
+  map<string, string> properties = 5 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message DataprocEphemeralConfiguration {
+  string cluster_name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  string location = 2 [(pipeline_models.validation.is_parameterizable) = true];
+  string project_id = 3 [(pipeline_models.validation.is_parameterizable) = true];
+  DataprocClusterResourceProfile resource_profile = 4 [(pipeline_models.validation.is_required) = true];
+  map<string, string> properties = 5 [(pipeline_models.validation.is_parameterizable) = true];
+  repeated string impersonation_chain = 6 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message DataprocClusterResourceProfile {
+  message InlineConfig {
+    oneof config_alias {
+      // A Dataproc cluster config.
+      // See: https://docs.cloud.google.com/dataproc/docs/reference/rest/v1/ClusterConfig
+      google.protobuf.Struct cluster_config = 1 [deprecated = true];
+
+      // A Dataproc cluster config.
+      // See: https://docs.cloud.google.com/dataproc/docs/reference/rest/v1/ClusterConfig
+      google.protobuf.Struct config = 2 [(pipeline_models.validation.is_parameterizable) = true];
+    }
+  }
+  oneof config {
+    InlineConfig inline = 1;
+    string path = 2 [(pipeline_models.validation.is_parameterizable) = true];
+    string external_config_path = 3 [(pipeline_models.validation.is_parameterizable) = true];
+  }
+  // Overrides are applied with deep merge onto the provided config. Works with inline, path and external config path.
+  InlineConfig overrides = 4;
+}
+
+message DataprocBatchResourceProfile {
+  message InlineConfig {
+    // A Dataproc runtime config for a batch job.
+    // See: https://docs.cloud.google.com/dataproc-serverless/docs/reference/rest/v1/RuntimeConfig
+    google.protobuf.Struct runtime_config = 1 [(pipeline_models.validation.is_parameterizable) = true];
+    // A Dataproc environment config for a batch job.
+    // See: https://docs.cloud.google.com/dataproc-serverless/docs/reference/rest/v1/EnvironmentConfig
+    google.protobuf.Struct environment_config = 2 [(pipeline_models.validation.is_parameterizable) = true];
+  }
+  oneof config {
+    InlineConfig inline = 1;
+    string path = 2 [(pipeline_models.validation.is_parameterizable) = true];
+    string external_config_path = 3 [(pipeline_models.validation.is_parameterizable) = true];
+  }
+  // Overrides are applied with deep merge onto the provided config. Works with inline, path and external config path.
+  InlineConfig overrides = 4;
+}
+
+message DataprocServerlessBatchEngine {
+  string location = 1 [(pipeline_models.validation.is_parameterizable) = true];
+  DataprocBatchResourceProfile resource_profile = 2 [(pipeline_models.validation.is_required) = true];
+  repeated string impersonation_chain = 3 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+/////////////////////////
+// Actions
+////////////////////////
+message Action {
+  oneof action {
+    PythonAction python = 1 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    PysparkAction pyspark = 2 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    NotebookAction notebook = 3 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    SqlAction sql = 4 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    PipelineAction pipeline = 5 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    DataIngestionAction data_ingestion = 6 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    OrchestrationPipelineAction orchestration_pipeline = 7 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    AIAction ai = 8 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    AirflowTaskAction airflow_task = 9 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+  }
+}
+
+/////////////////////////
+// Python Action
+////////////////////////
+message PythonAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  string main_file_path = 4 [(pipeline_models.validation.is_required) = true];
+  string python_callable = 5 [(pipeline_models.validation.is_required) = true];
+  google.protobuf.Struct op_kwargs = 6 [(pipeline_models.validation.is_parameterizable) = true];
+  PythonEnvironment environment = 7;
+  PythonEngine engine = 8 [(pipeline_models.validation.is_required) = true];
+  TriggerRule trigger_rule = 9; // Default: all_success.
+  RetryPolicy retry_policy = 10;
+  map<string, string> dynamic_bindings = 11;
+  string run_if = 12 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message PythonEnvironment {
+  message InlineRequirements {
+    repeated string list = 1;
+  }
+  message Requirements {
+    oneof requirements {
+      InlineRequirements inline = 1;
+      string path = 2;
+    }
+  }
+
+  Requirements requirements = 1;
+  bool system_site_packages = 2; // Default: false.
+}
+
+message PythonEngine {
+  oneof engine {
+    LocalEngine local = 1 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+  }
+}
+
+/////////////////////////
+// PySpark Action
+////////////////////////
+message PysparkAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  PysparkEngine engine = 4 [(pipeline_models.validation.is_required) = true];
+  string main_file_path = 5 [(pipeline_models.validation.is_required) = true];
+  repeated string archive_uris = 6;
+  string staging_bucket = 7 [(pipeline_models.validation.is_parameterizable) = true];
+  repeated string py_files = 8;
+  PysparkEnvironment environment = 9;
+  TriggerRule trigger_rule = 10; // Default: all_success.
+  map<string, string> params = 11 [
+    (pipeline_models.validation.map_key_regex) = "^[a-zA-Z0-9_-]+$",
+    (pipeline_models.validation.map_value_regex) = "^[^';|`&]+$",
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  map<string, string> labels = 12 [(pipeline_models.validation.is_parameterizable) = true];
+  RetryPolicy retry_policy = 13;
+  map<string, string> dynamic_bindings = 14;
+  string run_if = 15 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message PysparkEngine {
+  oneof engine {
+    DataprocOnGceEngine dataproc_on_gce = 1 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    DataprocServerlessBatchEngine dataproc_serverless = 2 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+  }
+}
+
+message PysparkEnvironment {
+  message InlineRequirements {
+    repeated string list = 1;
+  }
+  message Requirements {
+    oneof requirements {
+      string path = 1;
+      InlineRequirements inline = 2;
+    }
+  }
+  Requirements requirements = 1;
+}
+
+/////////////////////////
+// Notebook Action
+////////////////////////
+message NotebookAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  NotebookEngine engine = 4 [(pipeline_models.validation.is_required) = true];
+  string main_file_path = 5 [(pipeline_models.validation.is_required) = true];
+  repeated string archive_uris = 6;
+  string staging_bucket = 7 [(pipeline_models.validation.is_parameterizable) = true];
+  NotebookEnvironment environment = 8;
+  TriggerRule trigger_rule = 9; // Default: all_success.
+  map<string, string> params = 10 [
+    (pipeline_models.validation.map_key_regex) = "^[a-zA-Z0-9_-]+$",
+    (pipeline_models.validation.map_value_regex) = "^[^';|`&]+$",
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  map<string, string> labels = 11 [(pipeline_models.validation.is_parameterizable) = true];
+  RetryPolicy retry_policy = 12;
+  repeated string py_files = 13;
+  map<string, string> dynamic_bindings = 14;
+  string run_if = 15 [(pipeline_models.validation.is_parameterizable) = true];
+  // Optional GCS URI prefix (e.g., "gs://my-bucket/notebooks/outputs") for
+  // archiving executed notebooks.
+  string output_uri_prefix = 16 [
+    (pipeline_models.validation.regex) = "^gs://[^/\\s]+(/.*)?$",
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+}
+
+message NotebookEngine {
+  oneof engine {
+    DataprocOnGceEngine dataproc_on_gce = 1 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    DataprocServerlessBatchEngine dataproc_serverless = 2 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+  }
+}
+
+message NotebookEnvironment {
+  message InlineRequirements {
+    repeated string list = 1;
+  }
+  message Requirements {
+    oneof requirements {
+      string path = 1;
+      InlineRequirements inline = 2;
+    }
+  }
+  Requirements requirements = 1;
+}
+
+/////////////////////////
+// SQL Action
+////////////////////////
+message SqlAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  SqlEngine engine = 4 [(pipeline_models.validation.is_required) = true];
+  Query query = 5 [(pipeline_models.validation.is_required) = true];
+  TriggerRule trigger_rule = 6; // Default: all_success.
+  map<string, string> params = 7 [
+    (pipeline_models.validation.map_key_regex) = "^[a-zA-Z0-9_-]+$",
+    (pipeline_models.validation.map_value_regex) = "^[^';|`&]+$",
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  map<string, string> labels = 8 [(pipeline_models.validation.is_parameterizable) = true];
+  RetryPolicy retry_policy = 9;
+  map<string, string> dynamic_bindings = 10;
+  string run_if = 11 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message Query {
+  oneof query {
+    string inline = 1;
+    string path = 2;
+  }
+}
+
+message SqlEngine {
+  oneof engine {
+    BigQueryEngine bigquery = 1 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    DataprocServerlessBatchEngine dataproc_serverless = 2 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    DataprocOnGceEngine dataproc_on_gce = 3 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+  }
+}
+
+/////////////////////////
+// Pipeline
+////////////////////////
+message PipelineAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  PipelineFramework framework = 4 [(pipeline_models.validation.is_required) = true];
+  TriggerRule trigger_rule = 5; // Default: all_success.
+
+  // Note: 'params' is currently not supported when executing Dataform using Dataform Service.
+  map<string, string> params = 6 [
+    (pipeline_models.validation.map_key_regex) = "^[a-zA-Z0-9_-]+$",
+    (pipeline_models.validation.map_value_regex) = "^[^';|`&]+$",
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  // Note: 'labels' is currently not supported when executing DBT or Dataform using Dataform Service.
+  map<string, string> labels = 7 [(pipeline_models.validation.is_parameterizable) = true];
+  RetryPolicy retry_policy = 8;
+  map<string, string> dynamic_bindings = 9;
+  string run_if = 10 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message PipelineFramework {
+  oneof framework {
+    DbtFrameworkSpec dbt = 1;
+    DataformFrameworkSpec dataform = 2;
+  }
+}
+
+message DbtFrameworkSpec {
+  oneof execution {
+    // Execute DBT using Airflow Worker (local execution).
+    DbtAirflowExecution airflow_worker = 1 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+  }
+  // Ordered sequence of structured DBT commands executed sequentially.
+  repeated DbtInvocation invocations = 3;
+  // Optional GCS destination URI where produced output files and logs are synced.
+  string output_gcs_uri = 4 [(pipeline_models.validation.regex) = "^gs://.+$"];
+  // Optional configuration for ingesting dbt metadata into Dataplex Knowledge
+  // Catalog via `gcloud dataplex dbt metadata-jobs create` (requires
+  // gcloud-cli 587.0.0+).
+  DbtKnowledgeCatalogConfig knowledge_catalog = 5;
+}
+
+// Configuration for ingesting dbt artifacts into Google Cloud Knowledge Catalog
+// (Dataplex Universal Catalog) via `gcloud dataplex dbt metadata-jobs create`.
+message DbtKnowledgeCatalogConfig {
+  // Short ID of the Dataplex entry group that receives dbt entries.
+  // Must already exist in the target project and location. Give each dbt
+  // project its own entry group because full-sync imports (when aspects_only
+  // is false) delete entries not present in the run's artifacts.
+  string entry_group = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+  ];
+  // Google Cloud region/location of the Dataplex entry group.
+  // Defaults to pipeline defaults.location when omitted.
+  string location = 2;
+  // Google Cloud project ID hosting the Dataplex entry group.
+  // Defaults to pipeline defaults.project_id when omitted.
+  string project_id = 3;
+  // Cloud Storage URI prefix (e.g., "gs://my-bucket/dbt-imports/") used to
+  // stage the transformed dbt_metadata.jsonl file for the Dataplex import job.
+  // Defaults to "<output_gcs_uri>/dataplex_metadata/" when omitted.
+  string storage_uri = 4 [
+    (pipeline_models.validation.regex) = "^gs://[^/\\s]+(/.*)?$"
+  ];
+  // If true, passes `--aspects-only` to update only metadata observed in this
+  // run without creating, deleting, or re-parenting entries.
+  bool aspects_only = 5;
+  // If true, passes `--skip-bigquery-link` to skip physical reference links
+  // from dbt nodes to BigQuery table entries.
+  bool skip_bigquery_link = 6;
+  // Whether to emit EntryLink records (`--include-entry-links` /
+  // `--no-include-entry-links`). Defaults to true when omitted.
+  optional bool include_entry_links = 7;
+  // Whether to pass `--async` and return once Dataplex accepts the job
+  // instead of waiting for completion. Defaults to true when omitted.
+  optional bool async_mode = 8;
+}
+
+message DataformFrameworkSpec {
+  oneof execution {
+    // Execute Dataform using Dataform Service.
+    DataformServiceExecution dataform_service = 1 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+    // Execute Dataform using Airflow Worker (local execution).
+    DataformAirflowExecution airflow_worker = 2 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.9" }
+    ];
+  }
+}
+
+// Configuration for executing on Dataform Service.
+message DataformServiceExecution {
+  string location = 1 [(pipeline_models.validation.is_parameterizable) = true];
+  string project_id = 2 [(pipeline_models.validation.is_parameterizable) = true];
+  string repository_id = 3 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  // Configuration for the workflow invocation, which specifies which actions to run.
+  // See: https://docs.cloud.google.com/php/docs/reference/cloud-dataform/latest/V1beta1.WorkflowInvocation
+  google.protobuf.Struct workflow_invocation = 4 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+// Configuration for executing DBT on Airflow Worker.
+message DbtAirflowExecution {
+  // Relative path to folder containing DBT project.
+  string project_directory_path = 1 [(pipeline_models.validation.is_required) = true];
+  // List of models to include in the run (equivalent to dbt --select).
+  repeated string select_models = 2 [
+    deprecated = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  repeated string tags = 3 [deprecated = true];
+}
+
+// Structured DBT Invocations & Sub-Configurations.
+message DbtInvocation {
+  // Base DBT command (e.g., "build", "run", "test", "snapshot", "freshness", "source freshness", "seed", "compile", "deps", "run-operation").
+  string command = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^(build|run|test|snapshot|freshness|source freshness|seed|compile|deps|run-operation)$"
+  ];
+  // Node selection syntax equivalent to `dbt --select <models...>`.
+  repeated string select = 2;
+  // Node exclusion syntax equivalent to `dbt --exclude <models...>`.
+  repeated string exclude = 3;
+  // Key-value variables passed to DBT as `--vars '{"key": "value"}'`.
+  map<string, string> vars = 4;
+  // Re-run models in full-refresh mode (`--full-refresh`).
+  bool full_refresh = 5;
+  // Exit immediately upon first model/test failure (`--fail-fast`).
+  bool fail_fast = 6;
+  // Number of threads to use for parallel model execution (`--threads`).
+  int32 threads = 7 [(pipeline_models.validation.min_value) = 0];
+  // Target profile output name (`--target`).
+  string target = 8;
+  // Advanced passthrough CLI arguments (e.g., ["--store-failures"]).
+  repeated string extra_args = 9;
+  // Macro name to invoke when command is "run-operation".
+  string macro = 10 [
+    (pipeline_models.validation.regex) = "^[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)?$"
+  ];
+  // Keyword arguments passed as `--args` JSON when command is "run-operation".
+  google.protobuf.Struct args = 11;
+}
+
+// Configuration for executing Dataform on Airflow Worker.
+message DataformAirflowExecution {
+  string project_directory_path = 1 [(pipeline_models.validation.is_required) = true];
+}
+
+/////////////////////////
+// Data Ingestion Action
+////////////////////////
+message DataIngestionAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+
+  oneof config {
+    BigQueryDtsSpec bigquery_dts = 4;
+  }
+  TriggerRule trigger_rule = 5; // Default: all_success.
+  RetryPolicy retry_policy = 6;
+  map<string, string> dynamic_bindings = 7;
+  string run_if = 8 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message BigQueryDtsSpec {
+  oneof transfer_config {
+    string transfer_config_id = 1 [
+      (pipeline_models.validation.is_required) = true,
+      (pipeline_models.validation.is_parameterizable) = true
+    ];
+  }
+  google.protobuf.Struct runtime_params = 2 [deprecated = true];
+
+  message TimeRange {
+    string start_time = 1 [
+      (pipeline_models.validation.is_iso8601_timestamp) = true,
+      (pipeline_models.validation.is_parameterizable) = true
+    ];
+    string end_time = 2 [
+      (pipeline_models.validation.is_iso8601_timestamp) = true,
+      (pipeline_models.validation.is_parameterizable) = true
+    ];
+  }
+  oneof time {
+    // See: https://docs.cloud.google.com/bigquery/docs/reference/datatransfer/rpc/google.cloud.bigquery.datatransfer.v1#timerange
+    TimeRange requested_time_range = 6;
+    string requested_run_time = 7 [
+      (pipeline_models.validation.is_iso8601_timestamp) = true,
+      (pipeline_models.validation.is_parameterizable) = true
+    ];
+  }
+
+  repeated string impersonation_chain = 3 [(pipeline_models.validation.is_parameterizable) = true];
+  string project_id = 4 [(pipeline_models.validation.is_parameterizable) = true];
+  string location = 5 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+/////////////////////////////////////
+// Orchestration Pipeline Action
+////////////////////////////////////
+message OrchestrationPipelineAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+
+  string pipeline_id = 4 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  string bundle_id = 5;
+  bool wait_for_completion = 6 [(pipeline_models.validation.is_parameterizable) = true]; // Default: false.
+  TriggerRule trigger_rule = 7; // Default: all_success.
+  RetryPolicy retry_policy = 8;
+  google.protobuf.Struct params = 9 [(pipeline_models.validation.is_parameterizable) = true];
+  map<string, string> dynamic_bindings = 10;
+  string run_if = 11 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+/////////////////////////
+// AI Action
+////////////////////////
+message AIAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  TriggerRule trigger_rule = 4; // Default: all_success.
+
+  oneof provider {
+    AgentPlatform agent_platform = 5;
+  }
+
+  map<string, string> labels = 6 [(pipeline_models.validation.is_parameterizable) = true];
+  RetryPolicy retry_policy = 7;
+  map<string, string> dynamic_bindings = 8;
+  string run_if = 9 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message AgentPlatform {
+  string project_id = 1 [(pipeline_models.validation.is_parameterizable) = true];
+  string location = 2 [(pipeline_models.validation.is_parameterizable) = true];
+
+  oneof type {
+    AgentPlatformModelUpload model_upload = 3;
+    AgentPlatformBatchInference batch_inference = 4;
+    // CreateCustomJobOperator requires apache-airflow-providers-google>=22.5.0,
+    // whose PyPI metadata enforces apache-airflow>=2.11.0 (causing a dependency
+    // conflict on Airflow <2.11, regardless of Cloud Composer image defaults).
+    AgentPlatformCreateAndRunCustomJob create_and_run_custom_job = 5 [
+      (pipeline_models.validation.supported_on) = { runner: "airflow", min_version: "2.11" }
+    ];
+  }
+}
+
+message AgentPlatformModelUpload {
+  string model_name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  string description = 2 [(pipeline_models.validation.is_parameterizable) = true];
+  string model_artifact_uri = 3 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  string serving_container_image_uri = 4 [(pipeline_models.validation.is_required) = true];
+  repeated string impersonation_chain = 5 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message AgentPlatformBatchInference {
+  string job_display_name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  string model_name = 2 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  string instances_format = 3 [(pipeline_models.validation.is_parameterizable) = true];
+  string predictions_format = 4 [(pipeline_models.validation.is_parameterizable) = true];
+  string bigquery_source = 5 [(pipeline_models.validation.is_parameterizable) = true];
+  repeated string gcs_source = 6 [(pipeline_models.validation.is_parameterizable) = true];
+  string bigquery_destination_prefix = 7 [(pipeline_models.validation.is_parameterizable) = true];
+  string gcs_destination_prefix = 8 [(pipeline_models.validation.is_parameterizable) = true];
+  repeated string impersonation_chain = 12 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message AgentPlatformCreateAndRunCustomJob {
+  google.protobuf.Struct custom_job = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  string execution_timeout = 2 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  repeated string impersonation_chain = 3 [(pipeline_models.validation.is_parameterizable) = true];
+}
+
+message AirflowTaskAction {
+  string name = 1 [
+    (pipeline_models.validation.is_required) = true,
+    (pipeline_models.validation.regex) = "^[a-zA-Z0-9_.-]+$",
+    (pipeline_models.validation.min_len) = 1,
+    (pipeline_models.validation.max_len) = 64
+  ];
+  repeated string depends_on = 2;
+  string execution_timeout = 3 [
+    (pipeline_models.validation.is_iso8601_duration) = true,
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  TriggerRule trigger_rule = 4;
+  string operator_class = 5 [(pipeline_models.validation.is_required) = true];
+  google.protobuf.Struct params = 6 [
+    (pipeline_models.validation.map_key_regex) = "^[a-zA-Z0-9_-]+$",
+    (pipeline_models.validation.is_parameterizable) = true
+  ];
+  RetryPolicy retry_policy = 7;
+  map<string, string> dynamic_bindings = 8;
+  string run_if = 9 [(pipeline_models.validation.is_parameterizable) = true];
+}

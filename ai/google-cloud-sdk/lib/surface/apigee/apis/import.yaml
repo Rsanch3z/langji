@@ -1,0 +1,47 @@
+- release_tracks: [ALPHA, BETA, GA]
+  is_python_command: true
+  hints:
+    read_only: false
+  guidance:
+    content: |
+      ### Prerequisites
+      Requires permission to create API proxies in the target Apigee
+      organization (for example, `roles/apigee.apiAdmin`), and an active Google
+      Cloud project associated with that organization.
+
+      ### Working with templates
+      When using `--from-template`, each feature path in the template's
+      `features` list is resolved relative to the directory that contains the
+      template file. Feature files can be in that directory or in a
+      subdirectory, for example `./features/spike-arrest.yaml`.
+
+      ### After importing
+      Each import creates a new API proxy revision rather than overwriting an
+      existing one. Deploy the new revision to an environment with
+      `gcloud apigee apis deploy`.
+
+      ### Troubleshooting
+      If the command cannot find an Apigee organization for the active project,
+      that project has no associated Apigee organization. Pass `--organization`,
+      set the active project to one that has an Apigee organization, or give the
+      full API proxy name (for example,
+      ``organizations/my-org/apis/helloworld'').
+
+      If the command fails with a permissions error, the account cannot create
+      API proxies. Grant a role such as `roles/apigee.apiAdmin` on the
+      organization.
+
+      If `--from-template` cannot read a feature file, the path in the
+      template's `features` list doesn't resolve relative to the template's
+      directory. Fix the path, for example `./features/spike-arrest.yaml` for a
+      feature in a `features` subdirectory next to the template.
+
+      If `--from-template` fails with "Failed to parse YAML" or a schema error
+      (for example, "missing required top-level 'gateway' field"), the template
+      or a feature file is not valid. Set the required `gateway` and
+      `schemaVersion` fields to supported values (for example, `gateway: apigee`
+      and `schemaVersion: 1.0.0`), and remove fields that are not in the schema.
+
+      If `--from-bundle` reports an invalid bundle, the ZIP does not contain the
+      proxy configuration under an `apiproxy/` directory. Repackage the ZIP so
+      that the `apiproxy/` directory is at the root.

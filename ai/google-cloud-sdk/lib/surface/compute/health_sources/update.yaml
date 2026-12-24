@@ -1,0 +1,80 @@
+- release_tracks: [ALPHA, BETA, GA]
+  hints:
+    read_only: false
+  help_text:
+    brief: "Update a health source."
+    description: "Update a health source."
+    examples: |
+      The following command updates a new health source named
+      "my-health-source":
+
+        $ {command} <HEALTH_SOURCE_NAME> --region=<REGION> \
+          --sources=my-backend-service
+          --health-aggregation-policy=my-health-aggregation-policy
+
+  request:
+    ALPHA:
+      api_version: alpha
+    BETA:
+      api_version: beta
+    GA:
+      api_version: v1
+    collection: compute.regionHealthSources
+    method: patch
+    modify_request_hooks:
+    - googlecloudsdk.api_lib.compute.health_sources.modify_request_hooks:parse_health_aggregation_policy_update
+    - googlecloudsdk.api_lib.compute.health_sources.modify_request_hooks:parse_sources_update
+
+
+  async:
+    collection: compute.regionOperations
+    response_name_field: selfLink
+    state:
+      field: status
+      success_values: ['DONE']
+
+  arguments:
+    resource:
+      help_text: The name of the health source you want to create.
+      spec: !REF googlecloudsdk.command_lib.compute.resources:health_source
+
+    params:
+    - group:
+        mutex: false
+        required: true
+        params:
+        - arg_name: description
+          api_field: healthSourceResource.description
+          help_text: |
+            A textual description of the health source.
+
+        - arg_name: sources
+          type: googlecloudsdk.command_lib.compute.common:ArgList:min_length=1
+          api_field: healthSourceResource.sources
+          help_text: |
+            URLs to the source resources. Must be size 1. Must be a BackendService
+            if the sourceType is BACKEND_SERVICE. The BackendService must have load
+            balancing scheme INTERNAL or INTERNAL_MANAGED and must be regional and
+            in the same region as the HealthSource (cross-region deployment for
+            INTERNAL_MANAGED is not supported). The BackendService may use only IGs,
+            MIGs, or NEGs of type GCE_VM_IP or GCE_VM_IP_PORT. The BackendService
+            may not use haPolicy. Can be mutated.
+
+        - arg_name: health-aggregation-policy
+          api_field: healthSourceResource.healthAggregationPolicy
+          help_text: |
+            Name, partial resource path, or fully-qualified API URL of the
+            health aggregation policy to associate with the health source. A
+            health source must always have an associated policy, which can be
+            changed after creation. The specified policy must be a regional
+            resource and must reside in the exact same region as the health
+            source itself. Accepts a bare policy name (resolved in the health
+            source's project and region), a relative resource path, or a
+            complete API URL (for example, `primary-policy` or
+            `projects/my-project/regions/us-central1/healthAggregationPolicies/primary-policy`).
+
+            Example:
+
+              $ {command} my-health-source --region=us-central1 --health-aggregation-policy=projects/my-project/regions/us-central1/healthAggregationPolicies/primary-policy
+  update:
+    read_modify_update: true

@@ -1,0 +1,119 @@
+# -*- coding: utf-8 -*- #
+# Copyright 2026 Google LLC. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+- release_tracks:
+  - ALPHA
+  hints:
+    read_only: false
+  auto_generated: false
+  help_text:
+    brief: Run an on-demand analysis of a machine learning run.
+    description: |-
+      Run an on-demand analysis of a machine learning run. This creates a
+      monitored event of type `ON_DEMAND_ANALYSIS` and starts the requested
+      analyzer on the workload of the run.
+
+      The analysis checks the workload at the time of the request. If the run
+      has already ended (its phase is `COMPLETED` or `FAILED`), the analysis
+      checks the workload at the end time of the run instead.
+
+      The command returns as soon as the analysis starts. To also print the new
+      monitored event, add `--format=yaml`. To check the progress and results
+      of the analysis, run
+      `gcloud alpha mldiagnostics monitored-events describe`. The
+      `analysisExecution.phase` field shows whether the analysis is `RUNNING`,
+      `SUCCEEDED`, or `FAILED`; if it failed, `analysisExecution.status` shows
+      why. The results are in `analyzerReports`.
+    examples: |-
+      To run the performance analyzers on the machine learning run `my-run-123`
+      in `us-central1` and name the event `perf-check-1`, run the following
+      command. Because `--display-name` is omitted, `perf-check-1` is also the
+      display name of the event:
+
+          $ {command} perf-check-1 --location=us-central1 --machine-learning-run=my-run-123 --analyzer-type=performance
+
+          Sample output:
+          ```
+            Create request issued for: [perf-check-1]
+            Waiting for operation [projects/PROJECT_ID/locations/us-central1/operations/OPERATION_ID] to complete...done.
+            Created monitoredEvent [perf-check-1].
+          ```
+
+      To run the slice health analyzer with the display name `Slice check 1`,
+      run:
+
+          $ {command} slice-check-1 --location=us-central1 --machine-learning-run=my-run-123 --analyzer-type=slice-health --display-name="Slice check 1"
+
+      To check the progress and results of that analysis, run:
+
+          $ gcloud alpha mldiagnostics monitored-events describe slice-check-1 --location=us-central1 --machine-learning-run=my-run-123
+  arguments:
+    params:
+    - help_text: |-
+        Monitored event to create. The ID must be 1 to 63 characters long,
+        contain only lowercase letters, digits, and hyphens, start with a
+        letter, and end with a letter or digit, for example `perf-check-1`. It
+        must also be unique within the machine learning run.
+      is_positional: true
+      is_primary_resource: true
+      request_id_field: monitoredEventId
+      resource_spec: !REF googlecloudsdk.command_lib.mldiagnostics.machine_learning_run.v1alpha_resources:projects_locations_machine_learning_runs_monitored_events
+      required: true
+    - arg_name: analyzer-type
+      api_field: monitoredEvent.analyzerSpec.analyzerType
+      required: true
+      help_text: |-
+        Analyzer to run. Each analysis runs exactly one analyzer.
+      choices:
+      - arg_value: performance
+        enum_value: PERFORMANCE
+        help_text: |-
+          Performance analyzers, which run together to check the workload for
+          issues that can slow it down. The checks include TPU devices (TPU
+          throttling, thermal issues, and ICI links), high-bandwidth memory
+          (HBM) capacity and bandwidth, the host (memory and CPU utilization),
+          top-of-rack (ToR) networking, and frameworks (Megascale network
+          transfer latency, PyGrain data loading, and Orbax asynchronous
+          checkpointing).
+      - arg_value: slice-health
+        enum_value: SLICE_HEALTH
+        help_text: |-
+          Slice health analyzer, which checks the TPU slices of the workload
+          for unhealthy partitions and nodes that aren't ready.
+    - arg_name: display-name
+      api_field: monitoredEvent.displayName
+      required: false
+      help_text: |-
+        Display name of the monitored event, for example `Perf check 1`. If
+        unspecified or blank, the default is the ID of the monitored event, for
+        example `perf-check-1`.
+  request:
+    api_version: v1alpha
+    collection:
+    - hypercomputecluster.projects.locations.machineLearningRuns.monitoredEvents
+    method: create
+    regional_endpoint_compatibility: SUPPORTED
+    static_fields:
+      monitoredEvent.type: ON_DEMAND_ANALYSIS
+    modify_request_hooks:
+    - googlecloudsdk.command_lib.mldiagnostics.hooks:ValidateMonitoredEventId
+    - googlecloudsdk.command_lib.mldiagnostics.hooks:SetDefaultMonitoredEventDisplayName
+  async:
+    collection:
+    - hypercomputecluster.projects.locations.operations
+    extract_resource_result: false
+    result_attribute: response
+  response:
+    modify_response_hooks:
+    - googlecloudsdk.command_lib.mldiagnostics.hooks:RemoveTypeUrl

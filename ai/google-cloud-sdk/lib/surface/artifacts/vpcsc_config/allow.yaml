@@ -1,0 +1,33 @@
+- release_tracks: [ALPHA, BETA, GA]
+  hints:
+    read_only: false
+
+  help_text:
+    brief: |
+      Allow Artifact Registry remote repositories inside a service perimeter to retrieve data from their upstream sources outside of the perimeter.
+    description: |
+      Allow Artifact Registry remote repositories inside a service perimeter to retrieve data from their upstream sources outside of the perimeter.
+
+      This command can fail for the following reasons:
+        * Lack of Access Context Manager permissions (`accesscontextmanager.policies.list` on the organization and `accesscontextmanager.policies.update` on the organization or applicable access policy, included when `roles/accesscontextmanager.policyEditor` is granted on the organization).
+        * The resource could be outside of the VPC SC perimeter.
+        * Lack of Artifact Registry permission on the project (`artifactregistry.vpcscconfigs.update`, included in `roles/artifactregistry.admin`).
+
+    examples: |
+      The following command allows remote repositories in the project my-project and in the region us--west1 to retrieve data from upstream sources outside the perimeter:
+
+         $ {command} --project=my-project --location=us-west1
+
+  arguments:
+    resource:
+      spec: !REF googlecloudsdk.command_lib.artifacts.resources:location
+      is_positional: false
+      help_text: |
+        The Artifact Registry VPC SC config to update.
+
+  request: &request
+    api_version: v1
+    disable_resource_check: true
+    method: updateVpcscConfig
+    collection: artifactregistry.projects.locations
+    issue_request_hook: googlecloudsdk.command_lib.artifacts.util:AllowVPCSCConfig
