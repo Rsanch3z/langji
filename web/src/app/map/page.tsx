@@ -119,11 +119,12 @@ export default function MapPage() {
 
   // 載入動物資料 + 合作機構
   useEffect(() => {
-    cachedFetch<{ markers: AnimalMarker[]; partners: PartnerPin[] }>("/api/map")
+    cachedFetch<{ markers?: AnimalMarker[]; partners?: PartnerPin[]; error?: string }>("/api/map")
       .then(d => {
         setAnimals(d.markers ?? []);
         setPartners(d.partners ?? []);
-      });
+      })
+      .catch(() => {});
   }, []);
 
   // 初始化 MapLibre

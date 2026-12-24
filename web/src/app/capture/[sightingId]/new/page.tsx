@@ -36,6 +36,7 @@ export default function NewAnimalPage() {
   const [marks, setMarks] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [newAnimalId, setNewAnimalId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -72,6 +73,9 @@ export default function NewAnimalPage() {
     setSubmitting(false);
     if (res.ok) {
       invalidateCache("/api/map");
+      invalidateCache("/api/dex");
+      const d = await res.json().catch(() => ({}));
+      setNewAnimalId((d as { animal_id?: string }).animal_id ?? null);
       setDone(true);
     } else {
       const d = await res.json().catch(() => ({}));
@@ -86,10 +90,18 @@ export default function NewAnimalPage() {
       </div>
       <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 24, color: "var(--ink)", marginBottom: 12 }}>新動物已建立！</h2>
       <p style={{ fontSize: 14, color: "var(--ink-soft)", lineHeight: 1.7 }}>資料已儲存，當第二位使用者目擊同一隻時<br />牠會出現在圖鑑中。</p>
-      <button onClick={() => router.push("/capture")}
-        style={{ marginTop: 32, padding: "13px 32px", borderRadius: 10, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
-        繼續拍照
-      </button>
+      <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 280 }}>
+        {newAnimalId && (
+          <button onClick={() => router.push(`/dex?reveal=1`)}
+            style={{ padding: "13px 32px", borderRadius: 10, border: "none", backgroundColor: "var(--moss)", color: "var(--paper)", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
+            前往圖鑑看看牠
+          </button>
+        )}
+        <button onClick={() => router.push("/capture")}
+          style={{ padding: "13px 32px", borderRadius: 10, border: newAnimalId ? "1px solid var(--line)" : "none", backgroundColor: newAnimalId ? "transparent" : "var(--persimmon)", color: newAnimalId ? "var(--ink-soft)" : "var(--paper)", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer", minHeight: 44 }}>
+          繼續拍照
+        </button>
+      </div>
     </div>
   );
 
