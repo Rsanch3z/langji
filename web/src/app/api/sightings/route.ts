@@ -5,11 +5,85 @@ import { NextRequest, NextResponse } from "next/server";
 const AI_URL = process.env.AI_SERVICE_URL!;
 const AI_KEY = process.env.AI_SERVICE_KEY!;
 
-// 附近範圍（度）：貓 500m ≈ 0.0045°，狗 2km ≈ 0.018°
 const NEARBY_DEG = { cat: 0.0045, dog: 0.018 };
 
+export interface Detection {
+  species: "cat" | "dog";
+  confidence: number;
+  box: { x1: number; y1: number; x2: number; y2: number };
+}
+
+/** 共用：embed + store embedding + find candidates + store match_candidates */
+export async function embedAndMatch(
+  db: ReturnType<typeof createServiceSupabase>,
+  file: File,
+  sightingId: string,
+  species: "cat" | "dog",
+  box: { x1: number; y1: number; x2: number; y2: number },
+  lat: number,
+  lng: number,
+  ts: number,
+  userId: string,
+) {
+  const embedForm = new FormData();
+  embedForm.append("file", file);
+  embedForm.append("x1", String(box.x1));
+  embedForm.append("y1", String(box.y1));
+  embedForm.append("x2", String(box.x2));
+  embedForm.append("y2", String(box.y2));
+  const embedRes = await fetch(`${AI_URL}/embed`, {
+    method: "POST",
+    headers: { "x-api-key": AI_KEY },
+    body: embedForm,
+  }).catch(() => null);
+
+  if (!embedRes?.ok) return { error: "embed_failed", candidate_count: 0 };
+
+  const embedData = await embedRes.json();
+  const embedding: number[] = embedData.embedding;
+  const modelVersion: string = embedData.model_version;
+  const embeddingPg = `[${embedding.join(",")}]`;
+
+  // 儲存裁切圖
+  const cropPath = `sightings/${userId}/${ts}_crop.jpg`;
+  if (embedData.crop_b64) {
+    const cropBytes = Buffer.from(embedData.crop_b64 as string, "base64");
+    await db.storage.from("photos").upload(cropPath, cropBytes, {
+      contentType: "image/jpeg",
+      upsert: false,
+    });
+    await db.from("sightings").update({ crop_path: cropPath }).eq("id", sightingId);
+  }
+
+  await db.from("embeddings").insert({ sighting_id: sightingId, model_version: modelVersion, embedding: embeddingPg });
+
+  const deg = NEARBY_DEG[species];
+  const { data: candidates } = await db.rpc("find_candidates", {
+    p_sighting_id: sightingId,
+    p_species: species,
+    p_embedding: embeddingPg,
+    p_model_version: modelVersion,
+    p_lat: lat,
+    p_lng: lng,
+    p_nearby_deg: deg,
+  });
+
+  if (candidates?.length) {
+    await db.from("match_candidates").insert(
+      (candidates as { animal_id: string; similarity: number; nearby: boolean }[]).map((c, i) => ({
+        sighting_id: sightingId,
+        animal_id: c.animal_id,
+        rank: i + 1,
+        similarity: c.similarity,
+        nearby: c.nearby,
+      }))
+    );
+  }
+
+  return { candidate_count: candidates?.length ?? 0 };
+}
+
 export async function POST(request: NextRequest) {
-  // 1. 驗證使用者
   const supabaseAuth = await createServerSupabase();
   const { data: { user } } = await supabaseAuth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -26,7 +100,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing photo or location" }, { status: 400 });
   }
 
-  // 2. 每日上傳上限 30 次（SPEC Q11）
+  // 每日上傳上限 30 次
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const { count: todayCount } = await db
     .from("sightings")
@@ -37,7 +111,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "每日上傳上限為 30 次，請明天再試" }, { status: 429 });
   }
 
-  // 3. 呼叫 AI 偵測
+  // AI 偵測
   const detectForm = new FormData();
   detectForm.append("file", file);
   const detectRes = await fetch(`${AI_URL}/detect`, {
@@ -49,16 +123,12 @@ export async function POST(request: NextRequest) {
   if (!detectRes?.ok) {
     return NextResponse.json({ error: "AI service unavailable" }, { status: 503 });
   }
-  const detectData = await detectRes.json();
+  const detectData = await detectRes.json() as { detections: Detection[] };
   if (!detectData.detections?.length) {
     return NextResponse.json({ error: "no_animal", message: "偵測不到貓或狗，請重拍" }, { status: 422 });
   }
 
-  const best = detectData.detections[0];
-  const species: "cat" | "dog" = best.species;
-  const { box } = best;
-
-  // 3. 移除 EXIF，壓縮後存到 Supabase Storage（sharp 預設不保留 metadata）
+  // 移除 EXIF，壓縮存 Storage
   const rawBytes = Buffer.from(await file.arrayBuffer());
   const strippedBytes = await sharp(rawBytes).jpeg({ quality: 85 }).toBuffer();
   const ts = Date.now();
@@ -68,44 +138,15 @@ export async function POST(request: NextRequest) {
     .upload(photoPath, strippedBytes, { contentType: "image/jpeg", upsert: false });
   if (uploadErr) return NextResponse.json({ error: uploadErr.message }, { status: 500 });
 
-  // 4. 呼叫 AI 產生特徵碼
-  const embedForm = new FormData();
-  embedForm.append("file", file);
-  embedForm.append("x1", String(box.x1));
-  embedForm.append("y1", String(box.y1));
-  embedForm.append("x2", String(box.x2));
-  embedForm.append("y2", String(box.y2));
-  const embedRes = await fetch(`${AI_URL}/embed`, {
-    method: "POST",
-    headers: { "x-api-key": AI_KEY },
-    body: embedForm,
-  }).catch(() => null);
+  const topSpecies: "cat" | "dog" = detectData.detections[0].species;
 
-  if (!embedRes?.ok) {
-    return NextResponse.json({ error: "embed_failed" }, { status: 503 });
-  }
-  const embedData = await embedRes.json();
-  const embedding: number[] = embedData.embedding;
-  const modelVersion: string = embedData.model_version;
-
-  // 儲存 AI 裁切圖（base64 → Buffer → Storage）
-  const cropPath = `sightings/${user.id}/${ts}_crop.jpg`;
-  if (embedData.crop_b64) {
-    const cropBytes = Buffer.from(embedData.crop_b64, "base64");
-    await db.storage.from("photos").upload(cropPath, cropBytes, {
-      contentType: "image/jpeg",
-      upsert: false,
-    });
-  }
-
-  // 5. 建立 sighting
+  // 建立 sighting（photo 已存，crop 稍後更新）
   const { data: sighting, error: sightErr } = await db
     .from("sightings")
     .insert({
       user_id: user.id,
-      species,
+      species: topSpecies,
       photo_path: photoPath,
-      crop_path: cropPath,
       lat,
       lng,
       accuracy_m: accuracyM,
@@ -117,43 +158,29 @@ export async function POST(request: NextRequest) {
     .single();
   if (sightErr) return NextResponse.json({ error: sightErr.message }, { status: 500 });
 
-  // 6. 存向量
-  const embeddingPg = `[${embedding.join(",")}]`;
-  await db.from("embeddings").insert({
-    sighting_id: sighting.id,
-    model_version: modelVersion,
-    embedding: embeddingPg,
-  });
+  const detections = detectData.detections;
 
-  // 7. 地點優先比對：先找附近，不足 5 隻再補全區
-  const deg = NEARBY_DEG[species];
-  const { data: candidates } = await db.rpc("find_candidates", {
-    p_sighting_id: sighting.id,
-    p_species: species,
-    p_embedding: embeddingPg,
-    p_model_version: modelVersion,
-    p_lat: lat,
-    p_lng: lng,
-    p_nearby_deg: deg,
-  });
+  // 多隻：讓玩家選哪一隻（SPEC §5.1）
+  if (detections.length > 1) {
+    return NextResponse.json({
+      sighting_id: sighting.id,
+      needs_selection: true,
+      detections,
+    });
+  }
 
-  // 8. 把候選存進 match_candidates
-  if (candidates?.length) {
-    await db.from("match_candidates").insert(
-      candidates.map((c: { animal_id: string; similarity: number; nearby: boolean }, i: number) => ({
-        sighting_id: sighting.id,
-        animal_id: c.animal_id,
-        rank: i + 1,
-        similarity: c.similarity,
-        nearby: c.nearby,
-      }))
-    );
+  // 一隻：直接 embed + 找候選
+  const { error: embedErr, candidate_count } = await embedAndMatch(
+    db, file, sighting.id, topSpecies, detections[0].box, lat, lng, ts, user.id
+  );
+  if (embedErr) {
+    return NextResponse.json({ error: embedErr }, { status: 503 });
   }
 
   return NextResponse.json({
     sighting_id: sighting.id,
-    species,
-    candidate_count: candidates?.length ?? 0,
-    detections: detectData.detections,
+    species: topSpecies,
+    candidate_count,
+    detections,
   });
 }

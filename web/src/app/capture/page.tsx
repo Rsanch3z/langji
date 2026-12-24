@@ -253,7 +253,11 @@ export default function CapturePage() {
       return;
     }
 
-    if (data.candidate_count > 0) {
+    if (data.needs_selection) {
+      // 多隻動物：讓玩家選哪一隻（SPEC §5.1）
+      const encoded = btoa(JSON.stringify(data.detections));
+      router.push(`/capture/${data.sighting_id}/select?d=${encoded}`);
+    } else if (data.candidate_count > 0) {
       router.push(`/capture/${data.sighting_id}/match`);
     } else {
       router.push(`/capture/${data.sighting_id}/new`);

@@ -1,7 +1,7 @@
 """
 浪跡 AI 服務
 POST /detect  — 偵測圖片中的貓狗，回傳種類 + 外框
-POST /embed   — 裁切後產生 512 維特徵碼（open-noodle/pet-recognition-large）
+POST /embed   — 裁切後產生 512 維特徵碼（CLIP ViT-B/32 vision projection）
 GET  /health  — 模型載入狀態
 """
 
@@ -18,8 +18,9 @@ from fastapi.responses import JSONResponse
 from PIL import Image
 from transformers import (
     AutoImageProcessor,
-    AutoModel,
     AutoModelForObjectDetection,
+    CLIPImageProcessor,
+    CLIPVisionModelWithProjection,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -31,7 +32,8 @@ DEVICE = (
     else "cuda" if torch.cuda.is_available()
     else "cpu"
 )
-MODEL_VERSION = "pet-recognition-large-v1"
+EMBED_MODEL_ID = "openai/clip-vit-base-patch32"
+MODEL_VERSION = "clip-vit-b32-v1"
 
 # ── 全域模型物件 ──────────────────────────────────────────────
 detect_processor = None
@@ -50,12 +52,11 @@ async def lifespan(app: FastAPI):
     detect_model.eval()
     logger.info("Detection model loaded (yolos-tiny)")
 
-    # SPEC 7.2: open-noodle/pet-recognition-large
-    # DINOv2-large backbone + linear projection → 512-dim L2-normalized
-    embed_processor = AutoImageProcessor.from_pretrained("open-noodle/pet-recognition-large")
-    embed_model = AutoModel.from_pretrained("open-noodle/pet-recognition-large").to(DEVICE)
+    # CLIP ViT-B/32 vision projection → 512-dim L2-normalized（符合 DB vector(512)）
+    embed_processor = CLIPImageProcessor.from_pretrained(EMBED_MODEL_ID)
+    embed_model = CLIPVisionModelWithProjection.from_pretrained(EMBED_MODEL_ID).to(DEVICE)
     embed_model.eval()
-    logger.info("Embedding model loaded (pet-recognition-large, 512-dim)")
+    logger.info(f"Embedding model loaded ({EMBED_MODEL_ID}, 512-dim)")
 
     yield
     logger.info("Shutting down")
@@ -76,19 +77,12 @@ def load_image(data: bytes) -> Image.Image:
 
 
 def embed_crop(crop: Image.Image) -> np.ndarray:
-    """裁切圖 → 512-dim L2-normalized embedding（SPEC 7.2）。"""
+    """裁切圖 → 512-dim L2-normalized embedding（CLIP ViT-B/32 image_embeds）。"""
     inputs = embed_processor(images=crop, return_tensors="pt").to(DEVICE)
     with torch.no_grad():
         outputs = embed_model(**inputs)
-
-    # DINOv2-based: pooler_output if available, else CLS token
-    if hasattr(outputs, "pooler_output") and outputs.pooler_output is not None:
-        vec = outputs.pooler_output.squeeze(0)
-    else:
-        vec = outputs.last_hidden_state[:, 0, :].squeeze(0)
-
-    vec = vec.float().cpu().numpy()
-    # L2 正規化（模型輸出已正規化，再做一次確保數值穩定）
+    # CLIPVisionModelWithProjection outputs image_embeds: (1, 512), already projected
+    vec = outputs.image_embeds.squeeze(0).float().cpu().numpy()
     norm = np.linalg.norm(vec)
     return vec / (norm + 1e-8)
 

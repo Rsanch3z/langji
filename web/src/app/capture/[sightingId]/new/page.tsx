@@ -7,7 +7,7 @@ import { invalidateCache } from "@/lib/page-cache";
 
 type Species = "cat" | "dog";
 
-const COAT_COLORS = ["黑", "白", "黃", "棕", "灰", "虎斑", "三花", "玳瑁", "其他"];
+const COAT_COLORS = ["黑", "白", "黃", "橘", "棕", "灰", "黑白", "虎斑", "三花", "玳瑁", "其他", "不確定"];
 const COAT_PATTERNS = ["單色", "雙色", "虎斑", "三花", "玳瑁", "不確定"];
 const BODY_SIZES = [
   { value: "小", label: "小" },
