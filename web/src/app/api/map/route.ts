@@ -93,5 +93,17 @@ export async function GET() {
     phone: o.phone as string | null,
   }));
 
-  return NextResponse.json({ markers, partners });
+  // 暫時 debug：回傳原始 sightings 數量與第一筆資料
+  const debugInfo = {
+    sightings_raw: sightings?.length ?? -1,
+    sightings_null: sightings === null,
+    first_sighting: sightings?.[0] ? {
+      animal_id: sightings[0].animal_id,
+      status: sightings[0].status,
+      kind: sightings[0].kind,
+      animals_raw: JSON.stringify(sightings[0].animals),
+    } : null,
+  };
+
+  return NextResponse.json({ markers, partners, debug: debugInfo });
 }
