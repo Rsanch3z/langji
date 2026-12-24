@@ -1,6 +1,8 @@
 import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 
+export const dynamic = "force-dynamic";
+
 // 未收藏動物的座標對齊到 0.005° 網格（SPEC 8.1，約 550×500m）
 function snapGrid(coord: number) {
   return Math.round(coord / 0.005) * 0.005;
@@ -105,5 +107,7 @@ export async function GET() {
     phone: o.phone as string | null,
   }));
 
-  return NextResponse.json({ markers, partners, debug });
+  return NextResponse.json({ markers, partners, debug }, {
+    headers: { "Cache-Control": "no-store" },
+  });
 }
