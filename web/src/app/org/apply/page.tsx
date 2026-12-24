@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase";
-import { Buildings, SealCheck, CaretLeft, PawPrint } from "@phosphor-icons/react";
+import { Buildings, SealCheck, CaretLeft, Warning } from "@phosphor-icons/react";
 
 type OrgType = "gov_dept" | "ngo" | "vet_hospital" | "shelter" | "station";
 
@@ -37,6 +37,10 @@ export default function OrgApplyPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (authed === false) {
+      router.push("/login?next=/org/apply");
+      return;
+    }
     setLoading(true);
     setError("");
 
@@ -55,26 +59,6 @@ export default function OrgApplyPage() {
 
     setDone(true);
     setLoading(false);
-  }
-
-  if (authed === false) {
-    return (
-      <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px" }}>
-        <div style={{ width: "100%", maxWidth: 360, textAlign: "center" }}>
-          <div style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: "var(--moss)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
-            <PawPrint size={32} color="var(--paper)" weight="fill" />
-          </div>
-          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", marginBottom: 12 }}>請先登入</h2>
-          <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.7, marginBottom: 32 }}>
-            申請機構帳號需要先有一般帳號。請登入或註冊後再回到此頁面。
-          </p>
-          <button onClick={() => router.push("/login")}
-            style={{ padding: "14px 32px", borderRadius: 10, border: "none", backgroundColor: "var(--moss)", color: "var(--paper)", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer" }}>
-            前往登入 / 註冊
-          </button>
-        </div>
-      </div>
-    );
   }
 
   if (done) {
@@ -176,13 +160,22 @@ export default function OrgApplyPage() {
               style={{ ...inputStyle, resize: "vertical", minHeight: 100, fontFamily: "var(--font-body)", lineHeight: 1.6 }} />
           </div>
 
+          {authed === false && (
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--gold, #d9a627)" }}>
+              <Warning size={16} color="var(--gold, #d9a627)" weight="fill" style={{ marginTop: 1, flexShrink: 0 }} />
+              <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
+                送出前需要先登入。填好後點「送出申請」，系統會引導您登入，登入後自動回到本頁繼續。
+              </p>
+            </div>
+          )}
+
           {error && (
             <p style={{ fontSize: 13, color: "var(--persimmon)", padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--persimmon)" }}>{error}</p>
           )}
 
           <button type="submit" disabled={loading}
             style={{ marginTop: 4, padding: "14px 0", borderRadius: 10, border: "none", backgroundColor: loading ? "var(--line)" : "var(--persimmon)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: loading ? "not-allowed" : "pointer", minHeight: 44 }}>
-            {loading ? "送出中…" : "送出申請"}
+            {loading ? "送出中…" : authed === false ? "前往登入後送出" : "送出申請"}
           </button>
 
           <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", textAlign: "center", lineHeight: 1.6 }}>

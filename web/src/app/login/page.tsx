@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { SealCheck, PawPrint, MapPin } from "@phosphor-icons/react";
 
@@ -26,6 +27,8 @@ async function requestLocationPermission() {
 }
 
 export default function LoginPage() {
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,6 +53,7 @@ export default function LoginPage() {
       if (signUpError) { setError(signUpError.message); setLoading(false); return; }
       if (signUpData.session) {
         await requestLocationPermission();
+        if (nextPath?.startsWith("/")) { window.location.href = nextPath; return; }
         const { data: { user: newUser } } = await supabase.auth.getUser();
         if (newUser) {
           const { data: p } = await supabase.from("profiles").select("role").eq("id", newUser.id).single();
@@ -64,6 +68,7 @@ export default function LoginPage() {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) { setError("帳號或密碼不正確"); setLoading(false); return; }
       await requestLocationPermission();
+      if (nextPath?.startsWith("/")) { window.location.href = nextPath; return; }
       const { data: { user: signedInUser } } = await supabase.auth.getUser();
       if (signedInUser) {
         const { data: p } = await supabase.from("profiles").select("role").eq("id", signedInUser.id).single();
