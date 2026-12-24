@@ -21,14 +21,21 @@ export async function GET() {
   const myAnimalIds = new Set((myCollections ?? []).map(c => c.animal_id));
 
   // 最近一筆 confirmed sighting 的座標（依動物聚合）
-  // 注意：不在此處過濾 animals.status，PostgREST join filter 在某些版本不穩定
-  // 改在應用層判斷（下方 for loop）
+  // 兩支獨立查詢再 join，避免 sightings⇔animals 雙向 FK 導致 PostgREST 無法自動解析
   const { data: sightings } = await db
     .from("sightings")
-    .select("animal_id, lat, lng, crop_path, taken_at, animals!inner(id, species, name, status, coat_color, is_protected)")
+    .select("id, animal_id, lat, lng, crop_path, taken_at")
     .eq("status", "confirmed")
     .eq("kind", "field")
+    .not("animal_id", "is", null)
     .order("taken_at", { ascending: false });
+
+  // 取出所有涉及的 animal_id，查詢對應動物資料
+  const animalIds = [...new Set((sightings ?? []).map(s => s.animal_id as string))];
+  const { data: animalRows } = animalIds.length
+    ? await db.from("animals").select("id, species, name, status, is_protected").in("id", animalIds)
+    : { data: [] };
+  const animalMap = new Map((animalRows ?? []).map(a => [a.id, a]));
 
   // 每隻動物只取最新一筆
   const seen = new Set<string>();
@@ -44,9 +51,10 @@ export async function GET() {
 
   for (const s of sightings ?? []) {
     if (!s.animal_id || seen.has(s.animal_id)) continue;
+    const animal = animalMap.get(s.animal_id);
+    if (!animal) continue;
     seen.add(s.animal_id);
 
-    const animal = s.animals as unknown as { id: string; species: string; name: string | null; status: string; is_protected: boolean };
     // 只顯示 active 和 provisional 動物
     if (!["active", "provisional"].includes(animal.status)) continue;
     const collected = myAnimalIds.has(s.animal_id);
@@ -93,17 +101,5 @@ export async function GET() {
     phone: o.phone as string | null,
   }));
 
-  // 暫時 debug：回傳原始 sightings 數量與第一筆資料
-  const debugInfo = {
-    sightings_raw: sightings?.length ?? -1,
-    sightings_null: sightings === null,
-    first_sighting: sightings?.[0] ? {
-      animal_id: sightings[0].animal_id,
-      status: sightings[0].status,
-      kind: sightings[0].kind,
-      animals_raw: JSON.stringify(sightings[0].animals),
-    } : null,
-  };
-
-  return NextResponse.json({ markers, partners, debug: debugInfo });
+  return NextResponse.json({ markers, partners });
 }
