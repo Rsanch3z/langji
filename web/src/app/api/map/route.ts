@@ -20,6 +20,10 @@ export async function GET() {
     .eq("user_id", user.id);
   const myAnimalIds = new Set((myCollections ?? []).map(c => c.animal_id));
 
+  // debug: 確認 sightings 資料表可讀
+  const { data: dbgAll, error: dbgErr } = await db.from("sightings").select("id, status, kind, animal_id").limit(3);
+  const debug = { total_sample: dbgAll?.length ?? -1, error: dbgErr?.message ?? null, first: dbgAll?.[0] ?? null };
+
   // 最近一筆 confirmed sighting 的座標（依動物聚合）
   // 兩支獨立查詢再 join，避免 sightings⇔animals 雙向 FK 導致 PostgREST 無法自動解析
   const { data: sightings } = await db
@@ -101,5 +105,5 @@ export async function GET() {
     phone: o.phone as string | null,
   }));
 
-  return NextResponse.json({ markers, partners });
+  return NextResponse.json({ markers, partners, debug });
 }
