@@ -18,7 +18,7 @@ const EAR_NOTCH_OPTIONS = [
   { value: "left",    label: "左耳剪" },
   { value: "right",   label: "右耳剪" },
   { value: "none",    label: "未剪耳" },
-  { value: "unclear", label: "看不清" },
+  { value: "unclear", label: "不確定" },
 ];
 
 export default function NewAnimalPage() {
