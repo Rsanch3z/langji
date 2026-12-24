@@ -2,8 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase";
 import { SealCheck, PawPrint, MapPin } from "@phosphor-icons/react";
 import { warmCache } from "@/lib/page-cache";
@@ -28,9 +27,13 @@ async function requestLocationPermission() {
 }
 
 export default function LoginPage() {
-  const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next");
+  const [nextPath, setNextPath] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("login");
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("next");
+    if (p?.startsWith("/")) setNextPath(p);
+  }, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nickname, setNickname] = useState("");

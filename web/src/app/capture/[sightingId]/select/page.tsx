@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { CaretLeft, Cat, Dog } from "@phosphor-icons/react";
 
@@ -23,6 +23,18 @@ function ConfidenceBar({ value }: { value: number }) {
 }
 
 export default function SelectAnimalPage() {
+  return (
+    <Suspense fallback={
+      <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p style={{ color: "var(--ink-soft)", fontFamily: "var(--font-mono)" }}>載入中…</p>
+      </div>
+    }>
+      <SelectContent />
+    </Suspense>
+  );
+}
+
+function SelectContent() {
   const router = useRouter();
   const { sightingId } = useParams<{ sightingId: string }>();
   const searchParams = useSearchParams();
