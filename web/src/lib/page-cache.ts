@@ -2,7 +2,7 @@
 // Lives as long as the JS module — survives client-side navigation, cleared on hard refresh.
 
 const cache = new Map<string, { data: unknown; at: number }>();
-const TTL = 40_000; // 40 seconds stale time
+const TTL = 120_000; // 2 minutes stale time
 
 export async function cachedFetch<T>(url: string): Promise<T> {
   const now = Date.now();

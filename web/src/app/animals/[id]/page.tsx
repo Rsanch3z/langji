@@ -2,7 +2,8 @@
 
 export const dynamic = "force-dynamic";
 
-import { useEffect, useState } from "react";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import {
   CaretLeft,
@@ -82,6 +83,91 @@ const SIZE_LABEL: Record<string, string> = {
   medium: "中型",
   large: "大型",
 };
+
+// ── Location map helpers ──────────────────────────────────────────────────────
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const R = 6371, toRad = (d: number) => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function makeCircleGeoJSON(lng: number, lat: number, radiusKm: number, n = 48) {
+  const R = 6371;
+  const pts: [number, number][] = Array.from({ length: n }, (_, i) => {
+    const angle = (i / n) * 2 * Math.PI;
+    return [
+      lng + (radiusKm / R) * Math.sin(angle) * (180 / Math.PI) / Math.cos(lat * Math.PI / 180),
+      lat + (radiusKm / R) * Math.cos(angle) * (180 / Math.PI),
+    ];
+  });
+  pts.push(pts[0]);
+  return { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [pts] } };
+}
+
+function SightingMap({ lat, lng, species }: { lat: number; lng: number; species: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [nearbyKm, setNearbyKm] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("langji_last_lnglat");
+      if (saved) {
+        const [uLng, uLat] = JSON.parse(saved) as [number, number];
+        setNearbyKm(Math.round(haversineKm(uLat, uLng, lat, lng) * 10) / 10);
+      }
+    } catch {}
+  }, [lat, lng]);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const radiusKm = species === "cat" ? 0.3 : 1.0;
+    let map: import("maplibre-gl").Map | null = null;
+
+    import("maplibre-gl").then(({ Map, setWorkerUrl }) => {
+      if (!containerRef.current) return;
+      setWorkerUrl("/maplibre-gl-worker.mjs");
+      map = new Map({
+        container: containerRef.current,
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        center: [lng, lat],
+        zoom: species === "cat" ? 15 : 13,
+        interactive: false,
+        attributionControl: false,
+      });
+      map.on("load", () => {
+        if (!map) return;
+        const circle = makeCircleGeoJSON(lng, lat, radiusKm);
+        map.addSource("area", { type: "geojson", data: circle });
+        map.addLayer({ id: "area-fill", type: "fill", source: "area", paint: { "fill-color": "#2F5D50", "fill-opacity": 0.12 } });
+        map.addLayer({ id: "area-line", type: "line", source: "area", paint: { "line-color": "#2F5D50", "line-width": 2, "line-dasharray": [4, 2] } });
+      });
+    });
+
+    return () => { map?.remove(); };
+  }, [lat, lng, species]);
+
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)" }}>最近目擊位置</h2>
+        {nearbyKm !== null && nearbyKm <= 5 && (
+          <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--moss)", backgroundColor: "rgba(47,93,80,0.1)", padding: "2px 8px", borderRadius: 999 }}>
+            附近 · {nearbyKm} km
+          </span>
+        )}
+        {nearbyKm !== null && nearbyKm > 5 && (
+          <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>距您 {nearbyKm} km</span>
+        )}
+      </div>
+      <div ref={containerRef} style={{ width: "100%", height: 180, borderRadius: 12, overflow: "hidden", border: "1px solid var(--line)" }} />
+      <p style={{ fontSize: 11, color: "var(--ink-soft)", fontFamily: "var(--font-mono)", marginTop: 6 }}>
+        圓圈範圍約 {species === "cat" ? "300m" : "1km"}，為大概活動區域
+      </p>
+    </div>
+  );
+}
 
 // ── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -497,6 +583,11 @@ export default function AnimalPage() {
           </p>
         )}
 
+        {/* ── Location map ── */}
+        {sightings.length > 0 && (
+          <SightingMap lat={sightings[0].lat} lng={sightings[0].lng} species={animal.species} />
+        )}
+
         {/* ── Timeline ── */}
         {sightings.length > 0 && (
           <section>
@@ -602,15 +693,8 @@ export default function AnimalPage() {
                           </span>
                         )}
                       </div>
-                      <p
-                        style={{
-                          fontFamily: "var(--font-mono)",
-                          fontSize: 10,
-                          color: "var(--ink-soft)",
-                          margin: 0,
-                        }}
-                      >
-                        {s.lat.toFixed(4)}, {s.lng.toFixed(4)}
+                      <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", margin: 0 }}>
+                        {s.lat.toFixed(3)}, {s.lng.toFixed(3)}
                       </p>
                     </div>
                   </div>
