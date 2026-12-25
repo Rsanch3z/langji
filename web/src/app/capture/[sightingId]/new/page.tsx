@@ -15,11 +15,34 @@ const BODY_SIZES = [
   { value: "大", label: "大" },
   { value: "不確定", label: "不確定" },
 ];
+const EAR_SHAPE_OPTIONS = [
+  { value: "straight", label: "立耳" },
+  { value: "folded",   label: "垂耳" },
+  { value: "semi",     label: "半立" },
+  { value: "unknown",  label: "不確定" },
+];
+const TAIL_OPTIONS = [
+  { value: "long",    label: "長尾" },
+  { value: "short",   label: "短尾" },
+  { value: "curled",  label: "捲尾" },
+  { value: "bobtail", label: "缺尾" },
+  { value: "unknown", label: "不確定" },
+];
 const EAR_NOTCH_OPTIONS = [
   { value: "left",    label: "左耳剪" },
   { value: "right",   label: "右耳剪" },
   { value: "none",    label: "未剪耳" },
   { value: "unclear", label: "不確定" },
+];
+const COLLAR_OPTIONS = [
+  { value: "yes",     label: "有項圈" },
+  { value: "no",      label: "無項圈" },
+  { value: "unknown", label: "不確定" },
+];
+const CONDITION_OPTIONS = [
+  { value: "injured",  label: "受傷" },
+  { value: "pregnant", label: "疑似懷孕" },
+  { value: "cubs",     label: "帶幼崽" },
 ];
 
 export default function NewAnimalPage() {
@@ -31,9 +54,14 @@ export default function NewAnimalPage() {
   const [coatColor, setCoatColor] = useState<string | null>(null);
   const [coatPattern, setCoatPattern] = useState<string | null>(null);
   const [bodySize, setBodySize] = useState<string | null>(null);
+  const [earShape, setEarShape] = useState("unknown");
+  const [tail, setTail] = useState("unknown");
   const [sex, setSex] = useState("unknown");
   const [earNotch, setEarNotch] = useState<string | null>(null);
   const [marks, setMarks] = useState("");
+  const [collar, setCollar] = useState("unknown");
+  const [conditions, setConditions] = useState<string[]>([]);
+  const [companions, setCompanions] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [newAnimalId, setNewAnimalId] = useState<string | null>(null);
@@ -65,9 +93,14 @@ export default function NewAnimalPage() {
         coat_color: coatColor,
         coat_pattern: coatPattern ?? "不確定",
         body_size: bodySize ?? "中",
+        ear_shape: earShape,
+        tail,
         sex,
         ear_notch: earNotch,
         marks,
+        collar,
+        conditions,
+        companions: companions ? parseInt(companions, 10) : null,
       }),
     });
     setSubmitting(false);
@@ -199,6 +232,31 @@ export default function NewAnimalPage() {
             </div>
           </fieldset>
 
+          {/* 耳型 */}
+          <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>耳型</legend>
+            <div style={{ display: "flex", gap: 8 }}>
+              {EAR_SHAPE_OPTIONS.map(({ value, label }) => (
+                <button key={value} type="button" onClick={() => setEarShape(value)}
+                  style={{ flex: 1, padding: "11px 0", borderRadius: 10, fontSize: 13, fontFamily: "var(--font-body)", border: earShape === value ? "none" : "1px solid var(--line)", backgroundColor: earShape === value ? "var(--moss)" : "var(--paper-raised)", color: earShape === value ? "var(--paper)" : "var(--ink-soft)", cursor: "pointer", minHeight: 44 }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          {/* 尾巴 */}
+          <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>尾巴</legend>
+            <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 8 }}>
+              {TAIL_OPTIONS.map(({ value, label }) => (
+                <button key={value} type="button" onClick={() => setTail(value)} style={chipStyle(tail === value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
           {/* 性別 */}
           <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
             <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>性別</legend>
@@ -234,6 +292,44 @@ export default function NewAnimalPage() {
             <textarea value={marks} onChange={e => setMarks(e.target.value)} rows={3}
               placeholder="例如：左後腿有疤痕、缺一隻耳朵、頸部有傷口"
               style={{ width: "100%", padding: "12px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", fontSize: 14, color: "var(--ink)", resize: "none", boxSizing: "border-box" as const, fontFamily: "var(--font-body)" }} />
+          </div>
+
+          {/* 項圈 */}
+          <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>項圈</legend>
+            <div style={{ display: "flex", gap: 8 }}>
+              {COLLAR_OPTIONS.map(({ value, label }) => (
+                <button key={value} type="button" onClick={() => setCollar(value)}
+                  style={{ flex: 1, padding: "11px 0", borderRadius: 10, fontSize: 13, fontFamily: "var(--font-body)", border: collar === value ? "none" : "1px solid var(--line)", backgroundColor: collar === value ? "var(--moss)" : "var(--paper-raised)", color: collar === value ? "var(--paper)" : "var(--ink-soft)", cursor: "pointer", minHeight: 44 }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          {/* 當下狀態（複選） */}
+          <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+            <legend style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", marginBottom: 8 }}>當下狀態（可複選）</legend>
+            <div style={{ display: "flex", gap: 8 }}>
+              {CONDITION_OPTIONS.map(({ value, label }) => {
+                const active = conditions.includes(value);
+                return (
+                  <button key={value} type="button"
+                    onClick={() => setConditions(active ? conditions.filter(c => c !== value) : [...conditions, value])}
+                    style={chipStyle(active, "var(--persimmon)")}>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {/* 同行數量 */}
+          <div>
+            <label style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 8 }}>同行數量（選填）</label>
+            <input type="number" min={0} max={99} value={companions} onChange={e => setCompanions(e.target.value)}
+              placeholder="附近還有幾隻？"
+              style={{ width: "100%", padding: "12px 14px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", fontSize: 15, color: "var(--ink)", boxSizing: "border-box" as const }} />
           </div>
 
           {error && <p style={{ fontSize: 13, color: "var(--persimmon)", padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--persimmon)" }}>{error}</p>}

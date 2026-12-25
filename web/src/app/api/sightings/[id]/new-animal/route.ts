@@ -11,7 +11,7 @@ export async function POST(
 
   const { id: sightingId } = await params;
   const body = await request.json();
-  const { species, coat_color, coat_pattern, body_size, sex, ear_notch, marks } = body;
+  const { species, coat_color, coat_pattern, body_size, ear_shape, tail, sex, ear_notch, marks, collar, conditions, companions } = body;
 
   if (!species || !coat_color || !ear_notch) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -40,6 +40,8 @@ export async function POST(
       coat_color,
       coat_pattern: coat_pattern || null,
       body_size: body_size || null,
+      ear_shape: ear_shape || "unknown",
+      tail: tail || "unknown",
       sex: sex || "unknown",
       ear_notch,
       marks: marks || null,
@@ -51,10 +53,13 @@ export async function POST(
 
   if (animalErr) return NextResponse.json({ error: animalErr.message }, { status: 500 });
 
-  // 第一筆目擊直接 confirmed，讓下次可以比對到
+  // 第一筆目擊直接 confirmed，讓下次可以比對到；同時存觀察欄位
   await db.from("sightings").update({
     status: "confirmed",
     animal_id: animal.id,
+    collar: collar || "unknown",
+    conditions: Array.isArray(conditions) ? conditions : [],
+    companions: typeof companions === "number" ? companions : null,
   }).eq("id", sightingId);
 
   // 建立收藏
