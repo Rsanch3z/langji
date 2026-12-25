@@ -93,36 +93,49 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function makeCircleGeoJSON(lng: number, lat: number, radiusKm: number, n = 48) {
-  const R = 6371;
-  const pts: [number, number][] = Array.from({ length: n }, (_, i) => {
-    const angle = (i / n) * 2 * Math.PI;
-    return [
-      lng + (radiusKm / R) * Math.sin(angle) * (180 / Math.PI) / Math.cos(lat * Math.PI / 180),
-      lat + (radiusKm / R) * Math.cos(angle) * (180 / Math.PI),
-    ];
-  });
-  pts.push(pts[0]);
-  return { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [pts] } };
-}
+const TIME_PERIODS = [
+  { label: "深夜", start: 0, end: 6 },
+  { label: "早晨", start: 6, end: 12 },
+  { label: "午後", start: 12, end: 18 },
+  { label: "傍晚", start: 18, end: 24 },
+];
 
-function SightingMap({ lat, lng, species }: { lat: number; lng: number; species: string }) {
+function SightingMap({ sightings, species }: { sightings: Sighting[]; species: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [nearbyKm, setNearbyKm] = useState<number | null>(null);
+
+  const sorted = [...sightings].sort((a, b) => new Date(a.taken_at).getTime() - new Date(b.taken_at).getTime());
+  const latest = sorted[sorted.length - 1];
+
+  // Distinct positions (by rounded coordinate key)
+  const distinctCount = new Set(sorted.map(s => `${s.lat.toFixed(4)},${s.lng.toFixed(4)}`)).size;
+
+  // Stats
+  const count = sightings.length;
+  const periodCounts = TIME_PERIODS.map(p => ({
+    label: p.label,
+    n: sightings.filter(s => { const h = new Date(s.taken_at).getHours(); return h >= p.start && h < p.end; }).length,
+  }));
+  const commonPeriod = periodCounts.sort((a, b) => b.n - a.n)[0];
+
+  // Center for initial map view
+  const lats = sorted.map(s => s.lat);
+  const lngs = sorted.map(s => s.lng);
+  const centerLat = lats.reduce((a, b) => a + b, 0) / lats.length;
+  const centerLng = lngs.reduce((a, b) => a + b, 0) / lngs.length;
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("langji_last_lnglat");
-      if (saved) {
+      if (saved && latest) {
         const [uLng, uLat] = JSON.parse(saved) as [number, number];
-        setNearbyKm(Math.round(haversineKm(uLat, uLng, lat, lng) * 10) / 10);
+        setNearbyKm(Math.round(haversineKm(uLat, uLng, latest.lat, latest.lng) * 10) / 10);
       }
     } catch {}
-  }, [lat, lng]);
+  }, [latest]);
 
   useEffect(() => {
-    if (!containerRef.current) return;
-    const radiusKm = species === "cat" ? 0.3 : 1.0;
+    if (!containerRef.current || sorted.length === 0) return;
     let map: import("maplibre-gl").Map | null = null;
 
     import("maplibre-gl").then(({ Map, setWorkerUrl }) => {
@@ -131,39 +144,86 @@ function SightingMap({ lat, lng, species }: { lat: number; lng: number; species:
       map = new Map({
         container: containerRef.current,
         style: "https://tiles.openfreemap.org/styles/liberty",
-        center: [lng, lat],
+        center: [centerLng, centerLat],
         zoom: species === "cat" ? 15 : 13,
         interactive: false,
         attributionControl: false,
       });
+
       map.on("load", () => {
         if (!map) return;
-        const circle = makeCircleGeoJSON(lng, lat, radiusKm);
-        map.addSource("area", { type: "geojson", data: circle });
-        map.addLayer({ id: "area-fill", type: "fill", source: "area", paint: { "fill-color": "#2F5D50", "fill-opacity": 0.12 } });
-        map.addLayer({ id: "area-line", type: "line", source: "area", paint: { "line-color": "#2F5D50", "line-width": 2, "line-dasharray": [4, 2] } });
+
+        // Bounding area: only when 3+ distinct positions
+        if (distinctCount >= 3) {
+          const pad = 0.0012;
+          const minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad;
+          const minLng = Math.min(...lngs) - pad, maxLng = Math.max(...lngs) + pad;
+          const box: [number, number][] = [[minLng, minLat], [maxLng, minLat], [maxLng, maxLat], [minLng, maxLat], [minLng, minLat]];
+          map.addSource("range", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [box] } } });
+          map.addLayer({ id: "range-fill", type: "fill", source: "range", paint: { "fill-color": "#2F5D50", "fill-opacity": 0.08 } });
+          map.addLayer({ id: "range-line", type: "line", source: "range", paint: { "line-color": "#2F5D50", "line-width": 1.5, "line-dasharray": [4, 2] } });
+        }
+
+        // Trajectory line: oldest → newest
+        if (sorted.length >= 2) {
+          const coords = sorted.map(s => [s.lng, s.lat] as [number, number]);
+          map.addSource("traj", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } } });
+          map.addLayer({ id: "traj-line", type: "line", source: "traj", paint: { "line-color": "#2F5D50", "line-width": 2, "line-dasharray": [3, 2] } });
+        }
+
+        // Dots for each sighting (latest = filled, older = hollow)
+        const features = sorted.map((s, i) => ({
+          type: "Feature" as const,
+          properties: { latest: i === sorted.length - 1 ? 1 : 0 },
+          geometry: { type: "Point" as const, coordinates: [s.lng, s.lat] },
+        }));
+        map.addSource("dots", { type: "geojson", data: { type: "FeatureCollection", features } });
+        map.addLayer({ id: "dots-circle", type: "circle", source: "dots", paint: {
+          "circle-radius": 6,
+          "circle-color": ["case", ["==", ["get", "latest"], 1], "#2F5D50", "#F4EFE6"] as unknown as string,
+          "circle-stroke-color": "#2F5D50",
+          "circle-stroke-width": 2,
+        }});
+
+        // Fit all points into view
+        if (sorted.length > 1) {
+          map.fitBounds(
+            [[Math.min(...lngs) - 0.004, Math.min(...lats) - 0.003], [Math.max(...lngs) + 0.004, Math.max(...lats) + 0.003]],
+            { padding: 24, maxZoom: 15, animate: false }
+          );
+        }
       });
     });
 
     return () => { map?.remove(); };
-  }, [lat, lng, species]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sightings.length, centerLat, centerLng, species, distinctCount]);
+
+  if (sorted.length === 0) return null;
 
   return (
     <div style={{ marginBottom: 24 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)" }}>最近目擊位置</h2>
-        {nearbyKm !== null && nearbyKm <= 5 && (
-          <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--moss)", backgroundColor: "rgba(47,93,80,0.1)", padding: "2px 8px", borderRadius: 999 }}>
-            附近 · {nearbyKm} km
-          </span>
-        )}
-        {nearbyKm !== null && nearbyKm > 5 && (
-          <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>距您 {nearbyKm} km</span>
-        )}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)" }}>目擊範圍</h2>
+          {nearbyKm !== null && nearbyKm <= 5 && (
+            <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--moss)", backgroundColor: "rgba(47,93,80,0.1)", padding: "2px 8px", borderRadius: 999 }}>
+              附近 {nearbyKm} km
+            </span>
+          )}
+        </div>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)" }}>共 {count} 次</span>
+          {count >= 3 && commonPeriod.n > 0 && (
+            <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--moss)" }}>{commonPeriod.label}常見</span>
+          )}
+        </div>
       </div>
-      <div ref={containerRef} style={{ width: "100%", height: 180, borderRadius: 12, overflow: "hidden", border: "1px solid var(--line)" }} />
+      <div ref={containerRef} style={{ width: "100%", height: 200, borderRadius: 12, overflow: "hidden", border: "1px solid var(--line)" }} />
       <p style={{ fontSize: 11, color: "var(--ink-soft)", fontFamily: "var(--font-mono)", marginTop: 6 }}>
-        圓圈範圍約 {species === "cat" ? "300m" : "1km"}，為大概活動區域
+        最後目擊 {latest ? formatDate(latest.taken_at) : "—"}
+        {nearbyKm !== null && nearbyKm > 5 && <span>　距您 {nearbyKm} km</span>}
+        {distinctCount < 3 && count > 0 && <span>　位置紀錄未滿 3 個</span>}
       </p>
     </div>
   );
@@ -584,7 +644,7 @@ export default function AnimalPage() {
 
         {/* ── Location map ── */}
         {sightings.length > 0 && (
-          <SightingMap lat={sightings[0].lat} lng={sightings[0].lng} species={animal.species} />
+          <SightingMap sightings={sightings} species={animal.species} />
         )}
 
         {/* ── Timeline ── */}
