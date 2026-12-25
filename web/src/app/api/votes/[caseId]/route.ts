@@ -1,12 +1,11 @@
 import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
 import { NextRequest, NextResponse } from "next/server";
 
-// SPEC §5.4: agree=true → 同意, agree=false → 不是, agree=null → 看不出來
-// 通過：同意 >= 2，且（無反對 OR 同意 > 反對）
-// 轉機構：反對 >= 同意（有反對票時）
-// 時間到：由 cron /api/cron/escalate-votes 處理（12h）
+// SPEC §5.4 confirm_match: agree >= 2 且同意 > 反對 → 通過
+// SPEC §5.6 detach:        agree >= 3 且 agree/total >= 2/3 → 移出
+// 轉機構/時間到：由 cron /api/cron/escalate-votes 處理
 
-async function resolveCase(
+async function resolveConfirmMatch(
   db: ReturnType<typeof createServiceSupabase>,
   caseId: string,
   animalId: string,
@@ -21,7 +20,6 @@ async function resolveCase(
   const agreeCount = (allVotes ?? []).filter(v => v.agree === true).length;
   const disagreeCount = (allVotes ?? []).filter(v => v.agree === false).length;
 
-  // 收藏者總數（排除 sighting 上傳者）— 決定 1 人特例（SPEC §5.4）
   const { count: collectorCount } = await db
     .from("collections")
     .select("animal_id", { count: "exact", head: true })
@@ -30,7 +28,6 @@ async function resolveCase(
 
   const onlyOneCollector = (collectorCount ?? 0) <= 1;
 
-  // 1 位收藏者：該 1 票同意即通過；多位收藏者：≥2 票且同意>反對
   const shouldPass = onlyOneCollector
     ? agreeCount >= 1 && disagreeCount === 0
     : agreeCount >= 2 && (disagreeCount === 0 || agreeCount > disagreeCount);
@@ -42,15 +39,14 @@ async function resolveCase(
     await db.from("vote_cases").update({ status: "passed" }).eq("id", caseId);
     await db.from("sightings").update({ status: "confirmed" }).eq("id", sightingId);
 
-    // 建立收藏（若尚無）
-    const { data: existing } = await db
+    const { data: existingColl } = await db
       .from("collections")
       .select("animal_id")
       .eq("user_id", sightingUserId)
       .eq("animal_id", animalId)
       .maybeSingle();
 
-    if (!existing) {
+    if (!existingColl) {
       await db.from("collections").insert({
         user_id: sightingUserId,
         animal_id: animalId,
@@ -58,7 +54,6 @@ async function resolveCase(
       });
     }
 
-    // 上傳者得點
     await db.from("points_ledger").insert({
       user_id: sightingUserId,
       sighting_id: sightingId,
@@ -66,7 +61,6 @@ async function resolveCase(
       points: 10,
     });
 
-    // provisional 動物在第二位使用者目擊確認後變 active（SPEC §5.5）
     const { data: animal } = await db
       .from("animals")
       .select("status, created_by")
@@ -80,9 +74,72 @@ async function resolveCase(
     return "passed";
   }
 
-  // 反對 >= 同意 → 轉機構裁定
   await db.from("vote_cases").update({ status: "escalated" }).eq("id", caseId);
   return "escalated";
+}
+
+async function resolveDetach(
+  db: ReturnType<typeof createServiceSupabase>,
+  caseId: string,
+  animalId: string,
+  sightingUserId: string,
+  sightingId: string,
+) {
+  const { data: allVotes } = await db
+    .from("votes")
+    .select("agree")
+    .eq("case_id", caseId);
+
+  const agreeCount = (allVotes ?? []).filter(v => v.agree === true).length;
+  const disagreeCount = (allVotes ?? []).filter(v => v.agree === false).length;
+  const totalDecisive = agreeCount + disagreeCount;
+
+  // SPEC §5.6: 至少 3 票，且同意比例達三分之二以上
+  const shouldPass = agreeCount >= 3 && totalDecisive > 0 && agreeCount / totalDecisive >= 2 / 3;
+  if (!shouldPass) return "open";
+
+  await db.from("vote_cases").update({ status: "passed" }).eq("id", caseId);
+
+  // 移出：清空 animal_id，狀態改 detached
+  await db.from("sightings")
+    .update({ status: "detached", animal_id: null })
+    .eq("id", sightingId);
+
+  // 寫 audit_log
+  await db.from("audit_logs").insert({
+    actor_id: null,
+    action: "sighting_detached",
+    target_type: "sighting",
+    target_id: sightingId,
+    before: { animal_id: animalId, status: "confirmed" },
+    after: { animal_id: null, status: "detached", case_id: caseId },
+  });
+
+  // 上傳者對該動物是否還有其他已確認目擊 → 若無則撤銷收藏（SPEC §5.6 step 4）
+  const { count: otherConfirmed } = await db
+    .from("sightings")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", sightingUserId)
+    .eq("animal_id", animalId)
+    .eq("status", "confirmed")
+    .neq("id", sightingId);
+
+  if ((otherConfirmed ?? 0) === 0) {
+    await db.from("collections")
+      .delete()
+      .eq("user_id", sightingUserId)
+      .eq("animal_id", animalId);
+
+    // 收回點數（若有）
+    await db.from("points_ledger").insert({
+      user_id: sightingUserId,
+      sighting_id: sightingId,
+      reason: "sighting_detached",
+      points: -10,
+    });
+  }
+
+  return "passed";
 }
 
 export async function POST(
@@ -104,14 +161,13 @@ export async function POST(
 
   const { data: voteCase } = await db
     .from("vote_cases")
-    .select("id, animal_id, sighting_id, status")
+    .select("id, animal_id, sighting_id, status, kind")
     .eq("id", caseId)
     .maybeSingle();
 
   if (!voteCase) return NextResponse.json({ error: "Case not found" }, { status: 404 });
   if (voteCase.status !== "open") return NextResponse.json({ error: "Case is not open" }, { status: 409 });
 
-  // 驗證使用者已收藏此動物
   const { data: collection } = await db
     .from("collections")
     .select("animal_id")
@@ -121,7 +177,6 @@ export async function POST(
 
   if (!collection) return NextResponse.json({ error: "Not collected" }, { status: 403 });
 
-  // 不能投自己上傳的 sighting
   const { data: sighting } = await db
     .from("sightings")
     .select("user_id")
@@ -133,7 +188,6 @@ export async function POST(
     return NextResponse.json({ error: "Cannot vote on own sighting" }, { status: 403 });
   }
 
-  // 防止重複投票
   const { data: existingVote } = await db
     .from("votes")
     .select("case_id")
@@ -149,7 +203,6 @@ export async function POST(
     agree: body.agree,
   });
 
-  // 投票者得點（看不出來不得點）
   if (body.agree !== null) {
     await db.from("points_ledger").insert({
       user_id: user.id,
@@ -159,13 +212,9 @@ export async function POST(
     });
   }
 
-  const caseResult = await resolveCase(
-    db,
-    caseId,
-    voteCase.animal_id,
-    sighting.user_id,
-    voteCase.sighting_id,
-  );
+  const caseResult = voteCase.kind === "detach"
+    ? await resolveDetach(db, caseId, voteCase.animal_id, sighting.user_id, voteCase.sighting_id)
+    : await resolveConfirmMatch(db, caseId, voteCase.animal_id, sighting.user_id, voteCase.sighting_id);
 
   return NextResponse.json({ result: "voted", case_status: caseResult });
 }

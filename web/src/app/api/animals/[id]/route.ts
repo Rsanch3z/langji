@@ -41,7 +41,7 @@ export async function GET(
   // 4. 查詢已確認目擊（field 類型，依 taken_at 排序）
   const { data: sightingsRaw } = await db
     .from("sightings")
-    .select("id, taken_at, lat, lng, crop_path, similarity")
+    .select("id, user_id, taken_at, lat, lng, crop_path, similarity")
     .eq("animal_id", id)
     .eq("status", "confirmed")
     .eq("kind", "field")
@@ -68,6 +68,7 @@ export async function GET(
         lng: fuzz ? Math.round(s.lng / 0.01) * 0.01 : s.lng,
         crop_url: cropUrl,
         similarity: s.similarity,
+        is_mine: s.user_id === user.id,
       };
     })
   );

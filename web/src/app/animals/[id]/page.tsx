@@ -13,6 +13,8 @@ import {
   SealCheck,
   WarningCircle,
   HourglassMedium,
+  Flag,
+  ArrowCounterClockwise,
 } from "@phosphor-icons/react";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -40,6 +42,7 @@ interface Sighting {
   lng: number;
   crop_url: string | null;
   similarity: number | null;
+  is_mine: boolean;
 }
 
 interface AnimalData {
@@ -102,7 +105,6 @@ const TIME_PERIODS = [
 
 function SightingMap({ sightings, species }: { sightings: Sighting[]; species: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [nearbyKm, setNearbyKm] = useState<number | null>(null);
 
   const sorted = [...sightings].sort((a, b) => new Date(a.taken_at).getTime() - new Date(b.taken_at).getTime());
   const latest = sorted[sorted.length - 1];
@@ -124,15 +126,17 @@ function SightingMap({ sightings, species }: { sightings: Sighting[]; species: s
   const centerLat = lats.reduce((a, b) => a + b, 0) / lats.length;
   const centerLng = lngs.reduce((a, b) => a + b, 0) / lngs.length;
 
-  useEffect(() => {
+  // Distance from user's last known position to latest sighting
+  const nearbyKm = (() => {
     try {
-      const saved = localStorage.getItem("langji_last_lnglat");
+      const saved = typeof window !== "undefined" ? localStorage.getItem("langji_last_lnglat") : null;
       if (saved && latest) {
         const [uLng, uLat] = JSON.parse(saved) as [number, number];
-        setNearbyKm(Math.round(haversineKm(uLat, uLng, latest.lat, latest.lng) * 10) / 10);
+        return Math.round(haversineKm(uLat, uLng, latest.lat, latest.lng) * 10) / 10;
       }
     } catch {}
-  }, [latest]);
+    return null;
+  })();
 
   useEffect(() => {
     if (!containerRef.current || sorted.length === 0) return;
@@ -286,6 +290,38 @@ export default function AnimalPage() {
 
   const [state, setState] = useState<PageState>("loading");
   const [data, setData] = useState<AnimalData | null>(null);
+  const [reportingId, setReportingId] = useState<string | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [reportedIds, setReportedIds] = useState<Set<string>>(new Set());
+  const [revokedIds, setRevokedIds] = useState<Set<string>>(new Set());
+
+  async function handleReport(sightingId: string) {
+    setReportingId(sightingId);
+    try {
+      const res = await fetch(`/api/sightings/${sightingId}/detach-request`, { method: "POST" });
+      if (res.ok || res.status === 409) {
+        setReportedIds(prev => new Set([...prev, sightingId]));
+      }
+    } finally {
+      setReportingId(null);
+    }
+  }
+
+  async function handleRevoke(sightingId: string) {
+    setRevokingId(sightingId);
+    try {
+      const res = await fetch(`/api/sightings/${sightingId}/self-revoke`, { method: "POST" });
+      if (res.ok) {
+        setRevokedIds(prev => new Set([...prev, sightingId]));
+        setData(prev => prev ? {
+          ...prev,
+          sightings: prev.sightings.filter(s => s.id !== sightingId),
+        } : prev);
+      }
+    } finally {
+      setRevokingId(null);
+    }
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -755,6 +791,30 @@ export default function AnimalPage() {
                       <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", margin: 0 }}>
                         {s.lat.toFixed(3)}, {s.lng.toFixed(3)}
                       </p>
+                      {/* Report / Revoke action */}
+                      {!revokedIds.has(s.id) && (
+                        s.is_mine ? (
+                          <button
+                            onClick={() => handleRevoke(s.id)}
+                            disabled={revokingId === s.id}
+                            style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 999, border: "1px solid var(--line)", backgroundColor: "transparent", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", opacity: revokingId === s.id ? 0.5 : 1 }}
+                          >
+                            <ArrowCounterClockwise size={10} />撤回
+                          </button>
+                        ) : (
+                          reportedIds.has(s.id) ? (
+                            <span style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--persimmon)" }}>已回報</span>
+                          ) : (
+                            <button
+                              onClick={() => handleReport(s.id)}
+                              disabled={reportingId === s.id}
+                              style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 8px", borderRadius: 999, border: "1px solid var(--line)", backgroundColor: "transparent", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", opacity: reportingId === s.id ? 0.5 : 1 }}
+                            >
+                              <Flag size={10} />回報放錯
+                            </button>
+                          )
+                        )
+                      )}
                     </div>
                   </div>
                 ))}
