@@ -14,6 +14,7 @@ type AnimalMarker = {
   name: string | null;
   lat: number;
   lng: number;
+  radius_m: number;
   collected: boolean;
   photo_url: string | null;
 };
@@ -28,7 +29,6 @@ type PartnerPin = {
   phone: string | null;
 };
 
-// 合作機構 pin
 function makePartnerEl(p: PartnerPin): HTMLElement {
   const el = document.createElement("div");
   const color = p.org_type === "vet_hospital" ? "#1A6B8A"
@@ -48,14 +48,15 @@ function makePartnerEl(p: PartnerPin): HTMLElement {
   return el;
 }
 
-// 建立已收藏動物的圓形頭像 HTML 標記
+// 收藏動物的小圓形中心標記（36px，放在圓圈中心）
 function makeCollectedEl(m: AnimalMarker): HTMLElement {
   const el = document.createElement("div");
   el.style.cssText = `
-    width: 44px; height: 44px; border-radius: 50%;
-    border: 2.5px solid #2F5D50; overflow: hidden;
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 2px solid #2F5D50; overflow: hidden;
     background: #F4EFE6; cursor: pointer;
-    box-shadow: 0 1px 6px rgba(0,0,0,0.18);
+    box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+    pointer-events: auto;
   `;
   if (m.photo_url) {
     const img = document.createElement("img");
@@ -67,30 +68,12 @@ function makeCollectedEl(m: AnimalMarker): HTMLElement {
     el.style.display = "flex";
     el.style.alignItems = "center";
     el.style.justifyContent = "center";
-    el.innerHTML = `<svg viewBox="0 0 24 24" fill="white" width="22" height="22">
+    el.innerHTML = `<svg viewBox="0 0 24 24" fill="white" width="18" height="18">
       ${m.species === "cat"
         ? '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>'
         : '<path d="M4.5 11.5c0-4.14 3.36-7.5 7.5-7.5s7.5 3.36 7.5 7.5S16.14 19 12 19s-7.5-3.36-7.5-7.5zM12 7c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 10c-2.67 0-5.33-1.33-6-2 1-1.5 3.5-2.5 6-2.5s5 1 6 2.5c-.67.67-3.33 2-6 2z"/>'}
     </svg>`;
   }
-  return el;
-}
-
-// 建立未收藏動物的剪影 + 虛線網格框 HTML 標記
-function makeUncollectedEl(m: AnimalMarker): HTMLElement {
-  const el = document.createElement("div");
-  el.style.cssText = `
-    width: 44px; height: 44px;
-    border: 1.5px dashed #D9D1C3; border-radius: 8px;
-    background: rgba(244,239,230,0.85);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
-  `;
-  el.innerHTML = `<svg viewBox="0 0 24 24" fill="#2B2B2B" width="24" height="24" opacity="0.3">
-    ${m.species === "cat"
-      ? '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>'
-      : '<path d="M4.5 11.5c0-4.14 3.36-7.5 7.5-7.5s7.5 3.36 7.5 7.5S16.14 19 12 19s-7.5-3.36-7.5-7.5zM12 7c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 10c-2.67 0-5.33-1.33-6-2 1-1.5 3.5-2.5 6-2.5s5 1 6 2.5c-.67.67-3.33 2-6 2z"/>'}
-  </svg>`;
   return el;
 }
 
@@ -113,11 +96,11 @@ export default function MapPage() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("maplibre-gl").Map | null>(null);
   const markerInstancesRef = useRef<import("maplibre-gl").Marker[]>([]);
+  const mapLayerCleanupRef = useRef<(() => void) | null>(null);
   const [animals, setAnimals] = useState<AnimalMarker[]>([]);
   const [partners, setPartners] = useState<PartnerPin[]>([]);
   const [mapReady, setMapReady] = useState(false);
 
-  // 載入動物資料 + 合作機構
   useEffect(() => {
     cachedFetch<{ markers?: AnimalMarker[]; partners?: PartnerPin[]; error?: string }>("/api/map")
       .then(d => {
@@ -127,7 +110,6 @@ export default function MapPage() {
       .catch(() => {});
   }, []);
 
-  // 初始化 MapLibre
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
@@ -153,7 +135,6 @@ export default function MapPage() {
       });
       map.addControl(geolocate, "bottom-right");
 
-      // 取得位置後存入 localStorage，下次直接定位到這裡
       geolocate.on("geolocate", (e: { coords: { longitude: number; latitude: number } }) => {
         try {
           localStorage.setItem(LOC_STORAGE_KEY, JSON.stringify([e.coords.longitude, e.coords.latitude]));
@@ -173,17 +154,17 @@ export default function MapPage() {
     };
   }, []);
 
-  // 地圖就緒且有資料後，放置 HTML 標記
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
 
-    import("maplibre-gl").then(({ Marker, Popup }) => {
-      // 清除舊標記
-      markerInstancesRef.current.forEach(mk => mk.remove());
-      markerInstancesRef.current = [];
+    // 清除上一次的 layer/source 與 HTML 標記
+    mapLayerCleanupRef.current?.();
+    markerInstancesRef.current.forEach(mk => mk.remove());
+    markerInstancesRef.current = [];
 
-      // 合作機構 pins
+    import("maplibre-gl").then(({ Marker, Popup }) => {
+      // 合作機構 pins（不變）
       partners.forEach(p => {
         const el = makePartnerEl(p);
         const orgTypeLabel: Record<string, string> = {
@@ -204,34 +185,84 @@ export default function MapPage() {
         markerInstancesRef.current.push(marker);
       });
 
+      // 動物活動範圍圓圈（GeoJSON layer）
+      const features = animals.map(m => ({
+        type: "Feature" as const,
+        properties: {
+          animal_id: m.animal_id,
+          collected: m.collected,
+          species: m.species,
+          name: m.name ?? (m.species === "cat" ? "貓" : "狗"),
+          radius_m: m.radius_m,
+        },
+        geometry: { type: "Point" as const, coordinates: [m.lng, m.lat] },
+      }));
+
+      map.addSource("animal-ranges", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features },
+      });
+
+      // 半透明圓圈：活動範圍示意
+      map.addLayer({
+        id: "animal-range-fill",
+        type: "circle",
+        source: "animal-ranges",
+        paint: {
+          "circle-color": ["case", ["get", "collected"], "#2F5D50", "#8B8B8B"],
+          "circle-opacity": 0.12,
+          "circle-stroke-color": ["case", ["get", "collected"], "#2F5D50", "#8B8B8B"],
+          "circle-stroke-width": 1.5,
+          "circle-stroke-opacity": ["case", ["get", "collected"], 0.45, 0.22],
+          // 半徑：依縮放換算台灣緯度（~25°N）的公尺→像素比
+          "circle-radius": [
+            "interpolate", ["exponential", 2], ["zoom"],
+            10, ["max", 8, ["*", ["get", "radius_m"], 0.01444]],
+            15, ["max", 16, ["*", ["get", "radius_m"], 0.4621]],
+          ],
+          "circle-pitch-alignment": "map",
+        },
+      } as Parameters<typeof map.addLayer>[0]);
+
+      // 事件處理
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const handleClick = (e: any) => {
+        if (!e.features?.length) return;
+        const p = e.features[0].properties as Record<string, unknown>;
+        if (p.collected) router.push(`/animals/${p.animal_id}`);
+      };
+      const handleEnter = () => { map.getCanvas().style.cursor = "pointer"; };
+      const handleLeave = () => { map.getCanvas().style.cursor = ""; };
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (map as any).on("click", "animal-range-fill", handleClick);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (map as any).on("mouseenter", "animal-range-fill", handleEnter);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (map as any).on("mouseleave", "animal-range-fill", handleLeave);
+
+      // 收藏動物的小圓形相片標記（放在圓圈中心）
       animals.forEach(m => {
-        const el = m.collected ? makeCollectedEl(m) : makeUncollectedEl(m);
-
-        // popup 顯示名字
-        const popupHtml = m.collected
-          ? `<div style="font-family:sans-serif;font-size:13px;color:#1F2A24;padding:2px 4px">
-               <strong>${m.name ?? m.species === "cat" ? "貓" : "狗"}</strong>
-               <div style="font-size:11px;color:#5B655E">點擊查看詳情</div>
-             </div>`
-          : `<div style="font-family:sans-serif;font-size:13px;color:#5B655E;padding:2px 4px">???（未收藏）</div>`;
-
-        const popup = new Popup({ offset: 25, closeButton: false })
-          .setHTML(popupHtml);
-
+        if (!m.collected) return;
+        const el = makeCollectedEl(m);
+        el.addEventListener("click", () => router.push(`/animals/${m.animal_id}`));
         const marker = new Marker({ element: el })
           .setLngLat([m.lng, m.lat])
-          .setPopup(popup)
           .addTo(map);
-
-        // 點擊已收藏的動物跳到個體頁
-        if (m.collected) {
-          el.addEventListener("click", () => {
-            router.push(`/animals/${m.animal_id}`);
-          });
-        }
-
         markerInstancesRef.current.push(marker);
       });
+
+      // 儲存清理函式
+      mapLayerCleanupRef.current = () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (map as any).off("click", "animal-range-fill", handleClick);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (map as any).off("mouseenter", "animal-range-fill", handleEnter);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (map as any).off("mouseleave", "animal-range-fill", handleLeave);
+        if (map.getLayer("animal-range-fill")) map.removeLayer("animal-range-fill");
+        if (map.getSource("animal-ranges")) map.removeSource("animal-ranges");
+      };
     });
   }, [mapReady, animals, partners, router]);
 
@@ -240,7 +271,6 @@ export default function MapPage() {
       <div style={{ flex: 1, position: "relative", overflow: "hidden", minHeight: 0 }}>
         <div ref={mapContainerRef} style={{ position: "absolute", inset: 0 }} />
 
-        {/* Attribution */}
         <div style={{ position: "absolute", bottom: 8, left: 8, fontSize: 9, color: "rgba(0,0,0,0.5)", fontFamily: "var(--font-mono)", backgroundColor: "rgba(255,255,255,0.8)", padding: "2px 6px", borderRadius: 4, zIndex: 1 }}>
           © <a href="https://openfreemap.org" target="_blank" rel="noreferrer" style={{ color: "inherit" }}>OpenFreeMap</a>{" "}
           © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ color: "inherit" }}>OpenStreetMap</a>

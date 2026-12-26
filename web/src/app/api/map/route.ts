@@ -3,9 +3,18 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-// 未收藏動物的座標對齊到 0.005° 網格（SPEC 8.1，約 550×500m）
 function snapGrid(coord: number) {
   return Math.round(coord / 0.005) * 0.005;
+}
+
+function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371000;
+  const φ1 = lat1 * Math.PI / 180;
+  const φ2 = lat2 * Math.PI / 180;
+  const dφ = (lat2 - lat1) * Math.PI / 180;
+  const dλ = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(dλ / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 export async function GET() {
@@ -15,15 +24,12 @@ export async function GET() {
 
   const db = createServiceSupabase();
 
-  // 使用者收藏的動物 ID
   const { data: myCollections } = await db
     .from("collections")
     .select("animal_id")
     .eq("user_id", user.id);
   const myAnimalIds = new Set((myCollections ?? []).map(c => c.animal_id));
 
-  // 最近一筆 confirmed sighting 的座標（依動物聚合）
-  // 兩支獨立查詢再 join，避免 sightings⇔animals 雙向 FK 導致 PostgREST 無法自動解析
   const { data: sightings } = await db
     .from("sightings")
     .select("id, animal_id, lat, lng, crop_path, taken_at")
@@ -32,60 +38,64 @@ export async function GET() {
     .not("animal_id", "is", null)
     .order("taken_at", { ascending: false });
 
-  // 取出所有涉及的 animal_id，查詢對應動物資料
   const animalIds = [...new Set((sightings ?? []).map(s => s.animal_id as string))];
   const { data: animalRows } = animalIds.length
     ? await db.from("animals").select("id, species, name, status, is_protected").in("id", animalIds)
     : { data: [] };
   const animalMap = new Map((animalRows ?? []).map(a => [a.id, a]));
 
-  // 每隻動物只取最新一筆
-  const seen = new Set<string>();
+  // 每隻動物最多取 5 筆，用於計算活動中心與半徑
+  const sightingsByAnimal = new Map<string, typeof sightings extends (infer T)[] | null ? T[] : never>();
+  for (const s of sightings ?? []) {
+    if (!s.animal_id) continue;
+    const arr = sightingsByAnimal.get(s.animal_id) ?? [];
+    if (arr.length < 5) { arr.push(s); sightingsByAnimal.set(s.animal_id, arr); }
+  }
+
   const markers: {
     animal_id: string;
     species: string;
     name: string | null;
     lat: number;
     lng: number;
+    radius_m: number;
     collected: boolean;
     photo_url: string | null;
   }[] = [];
 
-  for (const s of sightings ?? []) {
-    if (!s.animal_id || seen.has(s.animal_id)) continue;
-    const animal = animalMap.get(s.animal_id);
+  for (const [animalId, pts] of sightingsByAnimal) {
+    const animal = animalMap.get(animalId);
     if (!animal) continue;
-    seen.add(s.animal_id);
-
-    // 只顯示 active 和 provisional 動物
     if (!["active", "provisional"].includes(animal.status)) continue;
-    const collected = myAnimalIds.has(s.animal_id);
-    // SPEC §5.5: provisional animals only visible to their collector
+    const collected = myAnimalIds.has(animalId);
     if (animal.status === "provisional" && !collected) continue;
     const protected_ = animal.is_protected;
 
+    // 計算活動中心（平均座標）
+    const rawLat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
+    const rawLng = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
+
+    // 半徑 = 最遠目擊點距中心的距離，最小 150m
+    const spread = pts.map(p => haversineMeters(rawLat, rawLng, p.lat, p.lng));
+    const radius_m = Math.max(150, ...spread);
+
+    // 隱私網格處理（SPEC §8.1）
+    const lat = protected_ ? Math.round(rawLat / 0.01) * 0.01 : collected ? rawLat : snapGrid(rawLat);
+    const lng = protected_ ? Math.round(rawLng / 0.01) * 0.01 : collected ? rawLng : snapGrid(rawLng);
+
+    // 相片：用第一筆有 crop_path 的目擊
     let photo_url: string | null = null;
-    if (collected && s.crop_path) {
-      const { data } = await db.storage.from("photos").createSignedUrl(s.crop_path, 3600);
-      photo_url = data?.signedUrl ?? null;
+    if (collected) {
+      const withPhoto = pts.find(p => p.crop_path);
+      if (withPhoto?.crop_path) {
+        const { data } = await db.storage.from("photos").createSignedUrl(withPhoto.crop_path, 3600);
+        photo_url = data?.signedUrl ?? null;
+      }
     }
 
-    // 受保護動物：1km 網格；未收藏：0.5km 網格（SPEC §8.1）
-    const lat = protected_ ? Math.round(s.lat / 0.01) * 0.01 : collected ? s.lat : snapGrid(s.lat);
-    const lng = protected_ ? Math.round(s.lng / 0.01) * 0.01 : collected ? s.lng : snapGrid(s.lng);
-
-    markers.push({
-      animal_id: s.animal_id,
-      species: animal.species,
-      name: animal.name,
-      lat,
-      lng,
-      collected,
-      photo_url,
-    });
+    markers.push({ animal_id: animalId, species: animal.species, name: animal.name, lat, lng, radius_m, collected, photo_url });
   }
 
-  // 合作機構地點（已審核、有座標的）
   const { data: orgs } = await db
     .from("organizations")
     .select("id, name, org_type, lat, lng, address, phone")
