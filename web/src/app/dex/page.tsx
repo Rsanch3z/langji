@@ -407,13 +407,10 @@ export default function DexPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [revealItem, setRevealItem] = useState<DexItem | null>(null);
-  const [shouldReveal, setShouldReveal] = useState(false);
-
-  // 讀取 ?reveal=1（client only，避免 useSearchParams 的 Suspense 要求）
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setShouldReveal(params.get("reveal") === "1");
-  }, []);
+  // 讀取 ?reveal=1（client only，lazy initializer 避免 SSR 存取 window）
+  const [shouldReveal] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("reveal") === "1"
+  );
 
   const fetchDex = useCallback(() => {
     // Read last known location from localStorage to filter nearby animals

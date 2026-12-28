@@ -27,13 +27,12 @@ async function requestLocationPermission() {
 }
 
 export default function LoginPage() {
-  const [nextPath, setNextPath] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>("login");
-
-  useEffect(() => {
+  const [nextPath] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
     const p = new URLSearchParams(window.location.search).get("next");
-    if (p?.startsWith("/")) setNextPath(p);
-  }, []);
+    return p?.startsWith("/") ? p : null;
+  });
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nickname, setNickname] = useState("");

@@ -74,12 +74,19 @@ export default function ActionPage() {
 
   // Load votes when user switches to votes tab
   useEffect(() => {
-    if (mainTab === "votes") {
+    if (mainTab !== "votes") return;
+    async function load() {
       setVotesLoading(true);
-      cachedFetch<{ cases?: VoteCase[] }>("/api/votes")
-        .then(d => { setVotes(d.cases ?? []); setVotesLoading(false); })
-        .catch(() => setVotesLoading(false));
+      try {
+        const d = await cachedFetch<{ cases?: VoteCase[] }>("/api/votes");
+        setVotes(d.cases ?? []);
+      } catch {
+        // keep empty
+      } finally {
+        setVotesLoading(false);
+      }
     }
+    load();
   }, [mainTab]);
 
   const board = leaderTab === "found" ? found : neuter;

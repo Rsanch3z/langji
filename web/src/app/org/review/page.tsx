@@ -341,18 +341,18 @@ function ExpandedDetail({
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
-    setFetchError(null);
-    fetch(`/api/org/animals/${c.animal_id}`)
-      .then((r) => {
+    async function load() {
+      setFetchError(null);
+      try {
+        const r = await fetch(`/api/org/animals/${c.animal_id}`);
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((d: { sightings: HistoricalSighting[] }) => {
+        const d: { sightings: HistoricalSighting[] } = await r.json();
         setHistoricalSightings(d.sightings.slice(0, 3));
-      })
-      .catch((e: Error) => {
-        setFetchError(e.message);
-      });
+      } catch (e) {
+        setFetchError((e as Error).message);
+      }
+    }
+    load();
   }, [c.animal_id]);
 
   const simLvl = c.similarity !== null ? simLevel(c.similarity) : null;

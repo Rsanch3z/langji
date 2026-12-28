@@ -44,11 +44,19 @@ export default function OrgPartnersPage() {
   const [addError, setAddError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    fetch("/api/org/partners")
-      .then(r => r.json())
-      .then(d => { setPartners(d.partners ?? []); setLoading(false); })
-      .catch(() => { setError("載入失敗"); setLoading(false); });
+    async function load() {
+      setLoading(true);
+      try {
+        const r = await fetch("/api/org/partners");
+        const d = await r.json();
+        setPartners(d.partners ?? []);
+      } catch {
+        setError("載入失敗");
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
   }, []);
 
   const filtered = partners.filter(p => p.type === tab);

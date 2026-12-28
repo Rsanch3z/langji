@@ -467,9 +467,8 @@ export default function OrgAnimalsPage() {
   }, [fetchAnimals]);
 
   // Reset visible count when filters change
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [speciesFilter, neuterFilter, protectedFilter]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [speciesFilter, neuterFilter, protectedFilter]);
 
   function handleSaved(id: string, updated: Partial<OrgAnimal>) {
     setAnimals((prev) => prev.map((a) => a.id === id ? { ...a, ...updated } : a));

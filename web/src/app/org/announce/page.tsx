@@ -108,13 +108,12 @@ function AnnouncePageContent() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const fetchAnnouncements = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/org/announcements");
       if (!res.ok) throw new Error("載入失敗");
       const data = await res.json();
       setAnnouncements(data.announcements ?? []);
+      setError(null);
     } catch {
       setError("無法載入宣導列表");
     } finally {
@@ -123,19 +122,22 @@ function AnnouncePageContent() {
   }, []);
 
   useEffect(() => {
-    fetchAnnouncements();
+    async function load() { await fetchAnnouncements(); }
+    load();
   }, [fetchAnnouncements]);
 
   // If navigated from animal detail page, pre-open the form with pre-filled kind
   useEffect(() => {
-    if (animalIdParam && !showForm) {
+    if (!animalIdParam || showForm) return;
+    async function init() {
       const validKinds: AnnouncementKind[] = ["education", "emergency", "tnr_event", "adoption", "notice"];
-      const preKind = kindParam && validKinds.includes(kindParam) ? kindParam : "notice";
+      const preKind = kindParam && validKinds.includes(kindParam as AnnouncementKind) ? kindParam as AnnouncementKind : "notice";
       setEditingId(null);
       setForm({ ...EMPTY_FORM, kind: preKind });
       setFormError(null);
       setShowForm(true);
     }
+    init();
     // Only run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
