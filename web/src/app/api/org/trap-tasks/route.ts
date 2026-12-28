@@ -81,7 +81,7 @@ export async function PATCH(request: NextRequest) {
 
   const { data: task } = await db
     .from("trap_tasks")
-    .select("id, animal_id, vet_outcome, verification, status")
+    .select("id, animal_id, trapper_id, vet_outcome, verification, status, chip_result, chip_number, postop_path")
     .eq("id", body.task_id)
     .maybeSingle();
 
@@ -91,9 +91,35 @@ export async function PATCH(request: NextRequest) {
   const newVerification = body.action === "verify" ? "verified" : "rejected";
   await db.from("trap_tasks").update({ verification: newVerification }).eq("id", body.task_id);
 
-  // 驗證通過且有絕育結果 → 自動更新動物絕育狀態（SPEC §5.8）
-  if (body.action === "verify" && task.animal_id && ["neutered", "already_neutered"].includes(task.vet_outcome ?? "")) {
-    await db.from("animals").update({ neuter_status: "confirmed_neutered" }).eq("id", task.animal_id);
+  // 驗證通過 → 完整更新動物檔案（SPEC §5.8 驗證段落）
+  if (body.action === "verify" && task.animal_id) {
+    const animalUpdates: Record<string, unknown> = {};
+
+    if (["neutered", "already_neutered"].includes(task.vet_outcome ?? "")) {
+      animalUpdates.neuter_status = "confirmed_neutered";
+      animalUpdates.sex_verified = true;
+    }
+    if (task.chip_result === "found" && task.chip_number) {
+      animalUpdates.microchip = task.chip_number;
+    }
+
+    if (Object.keys(animalUpdates).length > 0) {
+      await db.from("animals").update(animalUpdates).eq("id", task.animal_id);
+    }
+
+    // 術後照片新增 clinical 目擊（SPEC §5.8）
+    if (task.postop_path) {
+      await db.from("sightings").insert({
+        animal_id: task.animal_id,
+        user_id: task.trapper_id,
+        species: "cat",
+        status: "confirmed",
+        kind: "clinical",
+        photo_path: task.postop_path,
+        taken_at: new Date().toISOString(),
+        is_demo: false,
+      });
+    }
   }
 
   return NextResponse.json({ ok: true, verification: newVerification });

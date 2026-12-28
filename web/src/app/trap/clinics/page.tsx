@@ -41,7 +41,7 @@ export default function ClinicsPage() {
       {/* Header */}
       <div style={{ padding: "16px 16px 12px", flexShrink: 0, borderBottom: "1px solid var(--line)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-          <Link href="/trap" style={{ display: "flex", alignItems: "center", color: "var(--ink-soft)", textDecoration: "none" }}>
+          <Link href="/trap" aria-label="返回" style={{ display: "flex", alignItems: "center", color: "var(--ink-soft)", textDecoration: "none", padding: 12 }}>
             <CaretLeft size={20} />
           </Link>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -108,7 +108,7 @@ function ClinicList({ clinics }: { clinics: Clinic[] }) {
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
                 <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>{c.name}</p>
                 {c.is_partner && (
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, backgroundColor: "var(--moss)22", color: "var(--moss)", fontSize: 12, fontFamily: "var(--font-mono)" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, backgroundColor: "var(--moss-tint)", color: "var(--moss)", fontSize: 12, fontFamily: "var(--font-mono)" }}>
                     <SealCheck size={10} weight="fill" /> 合作
                   </span>
                 )}

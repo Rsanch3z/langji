@@ -147,7 +147,7 @@ export default function TrapTaskPage() {
     return (
       <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)" }}>
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--ink-soft)" }}>載入中…</p>
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>載入中…</p>
         </div>
         <BottomNav />
       </div>
@@ -158,7 +158,7 @@ export default function TrapTaskPage() {
     return (
       <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)" }}>
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--persimmon)" }}>找不到任務</p>
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--persimmon)" }}>找不到任務</p>
         </div>
         <BottomNav />
       </div>
@@ -176,7 +176,7 @@ export default function TrapTaskPage() {
           <CaretLeft size={22} color="var(--ink)" />
         </button>
         <div style={{ flex: 1 }}>
-          <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--ink)", marginBottom: 2 }}>
+          <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", marginBottom: 2 }}>
             {animal ? `${animal.species === "dog" ? "狗" : "貓"} ${animal.name ?? ""}` : "區域誘捕"}
           </h1>
           <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>
@@ -196,9 +196,9 @@ export default function TrapTaskPage() {
 
         {/* 警告：看守提醒 */}
         {task.status === "set" && (
-          <div style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid var(--ochre)", backgroundColor: "rgba(195,152,70,0.07)", marginBottom: 20, display: "flex", gap: 10 }}>
+          <div style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid var(--ochre)", backgroundColor: "var(--ochre-tint)", marginBottom: 20, display: "flex", gap: 10 }}>
             <Timer size={16} color="var(--ochre)" weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
-            <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6, margin: 0 }}>
+            <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6, margin: 0 }}>
               籠子已放置，請每 60 分鐘回來查看。超過 6 小時未回報將標示為可能無人看守。
             </p>
           </div>
@@ -206,7 +206,7 @@ export default function TrapTaskPage() {
 
         {/* 垂直進度軸 */}
         <div style={{ marginBottom: 24 }}>
-          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)", marginBottom: 16 }}>任務進度</h2>
+          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)", marginBottom: 16 }}>任務進度</h2>
           <div style={{ position: "relative", paddingLeft: 32 }}>
             {/* vertical line */}
             <div style={{ position: "absolute", left: 10, top: 8, bottom: 8, width: 2, backgroundColor: "var(--line)" }} />
@@ -235,7 +235,7 @@ export default function TrapTaskPage() {
                     color: state === "done" || state === "current" ? "var(--paper)" : dotColor,
                     zIndex: 1,
                   }}>
-                    {state === "done" && <span style={{ fontSize: 11, fontFamily: "var(--font-heading)" }}>✓</span>}
+                    {state === "done" && <span style={{ fontSize: 12, fontFamily: "var(--font-heading)" }}>✓</span>}
                     {state === "current" && <div style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: "var(--paper)" }} />}
                   </div>
 
@@ -244,7 +244,7 @@ export default function TrapTaskPage() {
                       {step.label}
                     </p>
                     {event && (
-                      <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)" }}>
+                      <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>
                         {new Date(event.created_at).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
                         {event.note ? ` · ${event.note}` : ""}
                       </p>
@@ -271,7 +271,7 @@ export default function TrapTaskPage() {
 
         {/* 特殊狀態說明 */}
         {task.status === "chip_found" && (
-          <div style={{ padding: "14px 16px", borderRadius: 12, border: "1px solid var(--moss)", backgroundColor: "rgba(47,93,80,0.06)", marginBottom: 20, display: "flex", gap: 10 }}>
+          <div style={{ padding: "14px 16px", borderRadius: 12, border: "1px solid var(--moss)", backgroundColor: "var(--moss-tint)", marginBottom: 20, display: "flex", gap: 10 }}>
             <Cpu size={16} color="var(--moss)" weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
               <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 4 }}>發現晶片</p>
@@ -283,25 +283,25 @@ export default function TrapTaskPage() {
         )}
 
         {task.verification === "pending" && (
-          <div style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid var(--ochre)", backgroundColor: "rgba(195,152,70,0.07)", marginBottom: 20, display: "flex", gap: 10 }}>
+          <div style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid var(--ochre)", backgroundColor: "var(--ochre-tint)", marginBottom: 20, display: "flex", gap: 10 }}>
             <HourglassMedium size={16} color="var(--ochre)" weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
-            <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6, margin: 0 }}>
+            <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6, margin: 0 }}>
               絕育結果待機構驗證，驗證後會計入排行榜。
             </p>
           </div>
         )}
 
         {task.verification === "verified" && (
-          <div style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid var(--moss)", backgroundColor: "rgba(47,93,80,0.06)", marginBottom: 20, display: "flex", gap: 10 }}>
+          <div style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid var(--moss)", backgroundColor: "var(--moss-tint)", marginBottom: 20, display: "flex", gap: 10 }}>
             <SealCheck size={16} color="var(--moss)" weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
-            <p style={{ fontSize: 13, color: "var(--moss)", fontFamily: "var(--font-mono)", lineHeight: 1.6, margin: 0 }}>
+            <p style={{ fontSize: 12, color: "var(--moss)", fontFamily: "var(--font-mono)", lineHeight: 1.6, margin: 0 }}>
               絕育已驗證，已計入排行榜
             </p>
           </div>
         )}
 
         {advError && (
-          <p style={{ color: "var(--persimmon)", fontSize: 13, fontFamily: "var(--font-mono)", marginBottom: 12 }}>{advError}</p>
+          <p style={{ color: "var(--persimmon)", fontSize: 12, fontFamily: "var(--font-mono)", marginBottom: 12 }}>{advError}</p>
         )}
 
         {/* 下一步操作 */}
@@ -309,7 +309,7 @@ export default function TrapTaskPage() {
           <button
             onClick={() => advance(nextAction.to)}
             disabled={advancing}
-            style={{ width: "100%", padding: "14px 0", borderRadius: 12, border: "none", cursor: advancing ? "not-allowed" : "pointer", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 15, marginBottom: 12, opacity: advancing ? 0.6 : 1 }}
+            style={{ width: "100%", padding: "14px 0", borderRadius: 12, border: "none", cursor: advancing ? "not-allowed" : "pointer", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 16, marginBottom: 12, opacity: advancing ? 0.6 : 1 }}
           >
             {advancing ? "處理中…" : nextAction.label}
           </button>

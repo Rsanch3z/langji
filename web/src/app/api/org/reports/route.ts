@@ -22,24 +22,27 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // 3. Total animals (active + provisional)
+  // 3. Total animals (active + provisional, 排除示範資料)
   const { count: total } = await db
     .from("animals")
     .select("id", { count: "exact", head: true })
-    .in("status", ["active", "provisional"]);
+    .in("status", ["active", "provisional"])
+    .eq("is_demo", false);
 
-  // 4. Neutered / intact counts (for rate: exclude unknown/possibly_intact)
+  // 4. Neutered / intact counts (for rate: exclude unknown/possibly_intact, 排除示範資料)
   const { count: neutered } = await db
     .from("animals")
     .select("id", { count: "exact", head: true })
     .in("status", ["active", "provisional"])
-    .eq("neuter_status", "confirmed_neutered");
+    .eq("neuter_status", "confirmed_neutered")
+    .eq("is_demo", false);
 
   const { count: intact } = await db
     .from("animals")
     .select("id", { count: "exact", head: true })
     .in("status", ["active", "provisional"])
-    .eq("neuter_status", "confirmed_intact");
+    .eq("neuter_status", "confirmed_intact")
+    .eq("is_demo", false);
 
   const totalAnimals = total ?? 0;
   const neuteredCount = neutered ?? 0;
@@ -62,6 +65,7 @@ export async function GET() {
     .from("trap_tasks")
     .select("created_at, vet_outcome")
     .eq("verification", "verified")
+    .eq("is_demo", false)
     .gte("created_at", twelveMonthsAgo.toISOString());
 
   // Build monthly buckets

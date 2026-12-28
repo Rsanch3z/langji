@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Package, Plus, CaretRight, MapPin, Stethoscope, ArrowCounterClockwise } from "@phosphor-icons/react";
+import { Package, Stethoscope } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
 
 interface TrapTask {
@@ -69,7 +69,7 @@ export default function TrapPage() {
           {trapStatus?.registered && (
             <Link href="/trap/new"
               style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 14px", borderRadius: 10, backgroundColor: "var(--persimmon)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 14, textDecoration: "none" }}>
-              <Plus size={14} weight="bold" /> 新增任務
+              新增任務
             </Link>
           )}
         </div>
@@ -84,7 +84,7 @@ export default function TrapPage() {
           /* 未登記 */
           <div style={{ padding: 24 }}>
             <div style={{ padding: 20, borderRadius: 14, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", marginBottom: 16 }}>
-              <Package size={36} color="var(--ochre)" weight="duotone" style={{ marginBottom: 12 }} />
+              <Package size={36} color="var(--ochre)" weight="regular" style={{ marginBottom: 12 }} />
               <p style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)", marginBottom: 8 }}>尚未完成安全須知</p>
               <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-soft)", lineHeight: 1.6, marginBottom: 16 }}>
                 第一次誘捕前需閱讀安全須知並確認，約 5 分鐘，只需一次。
@@ -113,7 +113,7 @@ export default function TrapPage() {
                   <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-soft)", marginBottom: 12 }}>目前沒有進行中的任務</p>
                   <Link href="/trap/new"
                     style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "8px 16px", borderRadius: 10, backgroundColor: "var(--persimmon)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 14, textDecoration: "none" }}>
-                    <Plus size={14} weight="bold" /> 建立新任務
+                    建立新任務
                   </Link>
                 </div>
               ) : (
@@ -132,7 +132,6 @@ export default function TrapPage() {
                             {STATUS_LABEL[task.status] ?? task.status}
                           </p>
                         </div>
-                        <CaretRight size={16} color="var(--ink-soft)" />
                       </Link>
                     );
                   })}
@@ -162,25 +161,22 @@ function QuickLinks() {
             <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>動物醫院</p>
             <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginTop: 2 }}>查看附近可絕育的動物醫院</p>
           </div>
-          <CaretRight size={16} color="var(--ink-soft)" />
         </Link>
         <Link href="/trap/learn"
           style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", textDecoration: "none" }}>
-          <ArrowCounterClockwise size={20} color="var(--ochre)" />
+          <Package size={20} color="var(--ochre)" weight="regular" />
           <div style={{ flex: 1 }}>
             <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>安全須知</p>
             <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginTop: 2 }}>誘捕前的重要注意事項</p>
           </div>
-          <CaretRight size={16} color="var(--ink-soft)" />
         </Link>
         <Link href="/trap/new"
           style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", textDecoration: "none" }}>
-          <MapPin size={20} color="var(--persimmon)" />
+          <Package size={20} color="var(--persimmon)" />
           <div style={{ flex: 1 }}>
             <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>建立任務</p>
             <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginTop: 2 }}>選定目標動物或區域開始誘捕</p>
           </div>
-          <CaretRight size={16} color="var(--ink-soft)" />
         </Link>
       </div>
     </section>

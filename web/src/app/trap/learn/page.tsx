@@ -77,7 +77,7 @@ export default function TrapLearnPage() {
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", padding: "16px 16px 24px" }}>
-        <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.7, marginBottom: 20 }}>
+        <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.7, marginBottom: 20 }}>
           開始誘捕前，請確認你已了解以下 7 項安全事項。只需閱讀一次，之後不再顯示。
         </p>
 
@@ -86,9 +86,9 @@ export default function TrapLearnPage() {
             <div key={i} style={{ padding: "14px 16px", borderRadius: 14, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
                 {rule.icon}
-                <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>{rule.title}</span>
+                <span style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)" }}>{rule.title}</span>
               </div>
-              <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.65, margin: 0 }}>
+              <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.65, margin: 0 }}>
                 {rule.body}
               </p>
             </div>
@@ -96,7 +96,7 @@ export default function TrapLearnPage() {
         </div>
 
         {/* 確認勾選 */}
-        <label style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "16px", borderRadius: 14, border: `2px solid ${acked ? "var(--moss)" : "var(--line)"}`, backgroundColor: acked ? "rgba(47,93,80,0.06)" : "var(--paper-raised)", cursor: "pointer", marginBottom: 16 }}>
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "16px", borderRadius: 14, border: `2px solid ${acked ? "var(--moss)" : "var(--line)"}`, backgroundColor: acked ? "var(--moss-tint)" : "var(--paper-raised)", cursor: "pointer", marginBottom: 16 }}>
           <input
             type="checkbox"
             checked={acked}
@@ -109,13 +109,13 @@ export default function TrapLearnPage() {
         </label>
 
         {error && (
-          <p style={{ color: "var(--persimmon)", fontSize: 13, fontFamily: "var(--font-mono)", marginBottom: 12 }}>{error}</p>
+          <p style={{ color: "var(--persimmon)", fontSize: 12, fontFamily: "var(--font-mono)", marginBottom: 12 }}>{error}</p>
         )}
 
         <button
           onClick={handleAck}
           disabled={!acked || submitting}
-          style={{ width: "100%", padding: "14px 0", borderRadius: 12, border: "none", cursor: acked && !submitting ? "pointer" : "not-allowed", backgroundColor: acked ? "var(--persimmon)" : "var(--line)", color: acked ? "var(--paper)" : "var(--ink-soft)", fontFamily: "var(--font-heading)", fontSize: 15 }}
+          style={{ width: "100%", padding: "14px 0", borderRadius: 12, border: "none", cursor: acked && !submitting ? "pointer" : "not-allowed", backgroundColor: acked ? "var(--persimmon)" : "var(--line)", color: acked ? "var(--paper)" : "var(--ink-soft)", fontFamily: "var(--font-heading)", fontSize: 16 }}
         >
           {submitting ? "確認中…" : "確認並開始建立任務"}
         </button>

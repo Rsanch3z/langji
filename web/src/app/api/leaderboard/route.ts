@@ -14,11 +14,12 @@ export async function GET(request: NextRequest) {
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
 
-  // 發現榜：自己建立且已變成 active 的動物數（SPEC 5.9）
+  // 發現榜：自己建立且已變成 active 的動物數（SPEC 5.9，排除示範資料）
   let foundQuery = db
     .from("animals")
     .select("created_by, profiles!inner(id, nickname, show_on_leaderboard)")
     .eq("status", "active")
+    .eq("is_demo", false)
     .eq("profiles.show_on_leaderboard", true);
   if (period === "month") foundQuery = foundQuery.gte("created_at", monthStart.toISOString());
   const { data: foundRows } = await foundQuery;
@@ -34,11 +35,12 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => b.count - a.count)
     .slice(0, 20);
 
-  // 絕育榜：已驗證的絕育任務（SPEC 5.9）
+  // 絕育榜：已驗證的絕育任務（SPEC 5.9，排除示範資料）
   let neuterQuery = db
     .from("trap_tasks")
     .select("trapper_id, profiles!inner(id, nickname, show_on_leaderboard)")
     .eq("verification", "verified")
+    .eq("is_demo", false)
     .in("vet_outcome", ["neutered", "already_neutered", "chip_found"])
     .eq("profiles.show_on_leaderboard", true);
   if (period === "month") neuterQuery = neuterQuery.gte("created_at", monthStart.toISOString());

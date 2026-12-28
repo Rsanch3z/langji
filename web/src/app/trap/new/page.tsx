@@ -15,7 +15,7 @@ interface AnimalOption {
 
 export default function TrapNewPage() {
   return (
-    <Suspense fallback={<div style={{ height: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--ink-soft)" }}>載入中…</p></div>}>
+    <Suspense fallback={<div style={{ height: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>載入中…</p></div>}>
       <TrapNewContent />
     </Suspense>
   );
@@ -107,7 +107,7 @@ function TrapNewContent() {
 
         {/* 狗的咬傷風險提醒 */}
         {isDog && (
-          <div style={{ padding: "14px 16px", borderRadius: 14, border: "1px solid var(--persimmon)", backgroundColor: "rgba(203,88,50,0.07)", marginBottom: 20, display: "flex", gap: 10 }}>
+          <div style={{ padding: "14px 16px", borderRadius: 14, border: "1px solid var(--persimmon)", backgroundColor: "var(--persimmon-tint)", marginBottom: 20, display: "flex", gap: 10 }}>
             <WarningCircle size={18} color="var(--persimmon)" weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
               <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 4 }}>狗的誘捕注意事項</p>
@@ -127,7 +127,7 @@ function TrapNewContent() {
           <div style={{ display: "flex", gap: 8 }}>
             {([["own", "自備", <Package key="pkg" size={16} />], ["borrow", "借用", <Package key="pkg2" size={16} />]] as [string, string, React.ReactNode][]).map(([v, label]) => (
               <button key={v} onClick={() => setCageSource(v as "own" | "borrow")}
-                style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: `1px solid ${cageSource === v ? "var(--moss)" : "var(--line)"}`, cursor: "pointer", backgroundColor: cageSource === v ? "rgba(47,93,80,0.1)" : "var(--paper-raised)", color: cageSource === v ? "var(--moss)" : "var(--ink-soft)", fontFamily: "var(--font-heading)", fontSize: 14 }}>
+                style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: `1px solid ${cageSource === v ? "var(--moss)" : "var(--line)"}`, cursor: "pointer", backgroundColor: cageSource === v ? "var(--moss-tint)" : "var(--paper-raised)", color: cageSource === v ? "var(--moss)" : "var(--ink-soft)", fontFamily: "var(--font-heading)", fontSize: 14 }}>
                 {label}
               </button>
             ))}
@@ -162,13 +162,13 @@ function TrapNewContent() {
         </div>
 
         {error && (
-          <p style={{ color: "var(--persimmon)", fontSize: 13, fontFamily: "var(--font-mono)", marginBottom: 12 }}>{error}</p>
+          <p style={{ color: "var(--persimmon)", fontSize: 12, fontFamily: "var(--font-mono)", marginBottom: 12 }}>{error}</p>
         )}
 
         <button
           onClick={handleSubmit}
           disabled={submitting}
-          style={{ width: "100%", padding: "14px 0", borderRadius: 12, border: "none", cursor: submitting ? "not-allowed" : "pointer", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 15, opacity: submitting ? 0.6 : 1 }}
+          style={{ width: "100%", padding: "14px 0", borderRadius: 12, border: "none", cursor: submitting ? "not-allowed" : "pointer", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 16, opacity: submitting ? 0.6 : 1 }}
         >
           {submitting ? "建立中…" : "建立任務"}
         </button>
