@@ -89,7 +89,7 @@ export default function OrgAnimalImportPage() {
 
       {/* Template download */}
       <div style={{ borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", padding: 20, marginBottom: 24 }}>
-        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)", marginBottom: 12 }}>欄位說明</h2>
+        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 12 }}>欄位說明</h2>
         <div style={{ overflowX: "auto", marginBottom: 16 }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-mono)", fontSize: 12 }}>
             <thead>
@@ -119,7 +119,7 @@ export default function OrgAnimalImportPage() {
             padding: "8px 14px", borderRadius: 8,
             border: "1px solid var(--line)", backgroundColor: "transparent",
             color: "var(--ink-soft)", cursor: "pointer",
-            fontFamily: "var(--font-body)", fontSize: 13,
+            fontFamily: "var(--font-body)", fontSize: 12,
           }}
         >
           <DownloadSimple size={15} />
@@ -129,7 +129,7 @@ export default function OrgAnimalImportPage() {
 
       {/* Upload */}
       <div style={{ borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", padding: 20, marginBottom: 20 }}>
-        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)", marginBottom: 14 }}>上傳 CSV</h2>
+        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 14 }}>上傳 CSV</h2>
         <label style={{
           display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
           gap: 10, padding: "32px 20px",
@@ -147,7 +147,7 @@ export default function OrgAnimalImportPage() {
       {/* Preview */}
       {preview && (
         <div style={{ borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", padding: 20, marginBottom: 20 }}>
-          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)", marginBottom: 12 }}>
+          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 12 }}>
             預覽（前 5 筆）
           </h2>
           <div style={{ overflowX: "auto" }}>
@@ -174,18 +174,18 @@ export default function OrgAnimalImportPage() {
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
             {result.skipped > 0 ? <Warning size={20} color="var(--ochre)" weight="fill" /> : <CheckCircle size={20} color="var(--moss)" weight="fill" />}
-            <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)", margin: 0 }}>匯入完成</h2>
+            <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", margin: 0 }}>匯入完成</h2>
           </div>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--moss)", marginBottom: 4 }}>
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--moss)", marginBottom: 4 }}>
             成功匯入 {result.imported} 筆
           </p>
           {result.skipped > 0 && (
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--persimmon)", marginBottom: 8 }}>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--persimmon)", marginBottom: 8 }}>
               略過 {result.skipped} 筆（格式錯誤）
             </p>
           )}
           {result.errors.map(e => (
-            <p key={e.row} style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)" }}>
+            <p key={e.row} style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>
               第 {e.row} 列：{e.reason}
             </p>
           ))}
@@ -205,7 +205,7 @@ export default function OrgAnimalImportPage() {
       )}
 
       {error && (
-        <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--persimmon)", marginBottom: 16 }}>{error}</p>
+        <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--persimmon)", marginBottom: 16 }}>{error}</p>
       )}
 
       {csvText && !result && (
@@ -215,7 +215,7 @@ export default function OrgAnimalImportPage() {
           style={{
             width: "100%", padding: "14px", borderRadius: 12,
             border: "none", backgroundColor: importing ? "var(--line)" : "var(--ochre)",
-            color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 15,
+            color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 14,
             cursor: importing ? "not-allowed" : "pointer",
           }}
         >

@@ -111,13 +111,13 @@ function SightingMap({ sightings, species }: { sightings: Sighting[]; species: s
   return (
     <div style={{ borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", overflow: "hidden", marginBottom: 24 }}>
       <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>
           完整軌跡
           <span style={{ marginLeft: 8, fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", fontWeight: 400 }}>
             {sightings.length} 個目擊點
           </span>
         </h2>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)" }}>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>
           最後目擊 {new Date(latest.taken_at).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
         </span>
       </div>
@@ -163,7 +163,7 @@ function Badge({ label, color }: { label: string; color: string }) {
       display: "inline-block",
       padding: "2px 10px",
       borderRadius: 999,
-      fontSize: 11,
+      fontSize: 12,
       fontFamily: "var(--font-mono)",
       backgroundColor: color + "22",
       color,
@@ -333,7 +333,7 @@ export default function OrgAnimalDetailPage() {
       <div style={{ padding: "28px 28px 48px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
         <WarningCircle size={40} color="var(--persimmon)" weight="duotone" />
         <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>{error ?? "動物不存在"}</p>
-        <Link href="/org/animals" style={{ color: "var(--moss)", fontFamily: "var(--font-body)", fontSize: 13 }}>返回動物管理</Link>
+        <Link href="/org/animals" style={{ color: "var(--moss)", fontFamily: "var(--font-body)", fontSize: 12 }}>返回動物管理</Link>
       </div>
     );
   }
@@ -349,7 +349,7 @@ export default function OrgAnimalDetailPage() {
           gap: 5,
           color: "var(--ink-soft)",
           fontFamily: "var(--font-body)",
-          fontSize: 13,
+          fontSize: 12,
           textDecoration: "none",
           marginBottom: 20,
         }}
@@ -412,7 +412,7 @@ export default function OrgAnimalDetailPage() {
 
         {/* Basic info */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", marginBottom: 8 }}>
+          <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", marginBottom: 8 }}>
             {animal.name ?? "未命名"}
           </h1>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -426,7 +426,7 @@ export default function OrgAnimalDetailPage() {
               <Badge label="保護動物" color="var(--persimmon)" />
             )}
           </div>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginTop: 6 }}>
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", marginTop: 6 }}>
             {animal.species === "cat" ? "貓" : "狗"} · {animal.coat_color}
             {animal.microchip && ` · 晶片：${animal.microchip}`}
           </p>
@@ -442,7 +442,7 @@ export default function OrgAnimalDetailPage() {
         overflow: "hidden",
       }}>
         <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)" }}>
-          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>可編輯欄位</h2>
+          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>可編輯欄位</h2>
         </div>
 
         {/* Name */}
@@ -526,7 +526,7 @@ export default function OrgAnimalDetailPage() {
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <ShieldCheck size={16} color={animal.is_protected ? "var(--persimmon)" : "var(--ink-soft)"} weight={animal.is_protected ? "fill" : "regular"} />
-            <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>受保護動物</h2>
+            <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>受保護動物</h2>
           </div>
           <span style={{
             fontFamily: "var(--font-mono)",
@@ -541,7 +541,7 @@ export default function OrgAnimalDetailPage() {
         <div style={{ padding: "16px" }}>
           {animal.is_protected ? (
             <>
-              <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", marginBottom: 14 }}>
+              <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 14 }}>
                 此動物目前處於保護狀態，不得驅趕或妨礙其活動。
               </p>
 
@@ -584,7 +584,7 @@ export default function OrgAnimalDetailPage() {
                         backgroundColor: protectionSaving ? "var(--line)" : "var(--persimmon)",
                         color: "var(--paper)",
                         fontFamily: "var(--font-body)",
-                        fontSize: 13,
+                        fontSize: 12,
                         cursor: protectionSaving ? "not-allowed" : "pointer",
                       }}
                     >
@@ -599,7 +599,7 @@ export default function OrgAnimalDetailPage() {
                         backgroundColor: "transparent",
                         color: "var(--ink-soft)",
                         fontFamily: "var(--font-body)",
-                        fontSize: 13,
+                        fontSize: 12,
                         cursor: "pointer",
                       }}
                     >
@@ -617,7 +617,7 @@ export default function OrgAnimalDetailPage() {
                     backgroundColor: "transparent",
                     color: "var(--persimmon)",
                     fontFamily: "var(--font-body)",
-                    fontSize: 13,
+                    fontSize: 12,
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
@@ -631,7 +631,7 @@ export default function OrgAnimalDetailPage() {
             </>
           ) : (
             <>
-              <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", marginBottom: 14 }}>
+              <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 14 }}>
                 將此動物標記為受保護後，系統將顯示警示，提醒民眾勿驅趕。
               </p>
 
@@ -639,7 +639,7 @@ export default function OrgAnimalDetailPage() {
                 <div>
                   {/* Reason dropdown */}
                   <div style={{ marginBottom: 12 }}>
-                    <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
+                    <label style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
                       保護原因
                     </label>
                     <select
@@ -667,7 +667,7 @@ export default function OrgAnimalDetailPage() {
 
                   {/* Optional note */}
                   <div style={{ marginBottom: 14 }}>
-                    <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
+                    <label style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
                       補充說明（選填）
                     </label>
                     <input
@@ -710,7 +710,7 @@ export default function OrgAnimalDetailPage() {
                         backgroundColor: protectionSaving ? "var(--line)" : "var(--persimmon)",
                         color: "var(--paper)",
                         fontFamily: "var(--font-body)",
-                        fontSize: 13,
+                        fontSize: 12,
                         cursor: protectionSaving ? "not-allowed" : "pointer",
                       }}
                     >
@@ -726,7 +726,7 @@ export default function OrgAnimalDetailPage() {
                         backgroundColor: "transparent",
                         color: "var(--ink-soft)",
                         fontFamily: "var(--font-body)",
-                        fontSize: 13,
+                        fontSize: 12,
                         cursor: "pointer",
                       }}
                     >
@@ -744,7 +744,7 @@ export default function OrgAnimalDetailPage() {
                     backgroundColor: "transparent",
                     color: "var(--ink-soft)",
                     fontFamily: "var(--font-body)",
-                    fontSize: 13,
+                    fontSize: 12,
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
@@ -774,7 +774,7 @@ export default function OrgAnimalDetailPage() {
         marginBottom: 24,
       }}>
         <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)" }}>
-          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>
             目擊時間軸
             <span style={{ marginLeft: 8, fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", fontWeight: 400 }}>
               共 {sightings.length} 筆確認目擊
@@ -784,7 +784,7 @@ export default function OrgAnimalDetailPage() {
 
         {sightings.length === 0 ? (
           <div style={{ padding: "32px 16px", textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)" }}>目前沒有確認目擊紀錄</p>
+            <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)" }}>目前沒有確認目擊紀錄</p>
           </div>
         ) : (
           <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
@@ -824,7 +824,7 @@ export default function OrgAnimalDetailPage() {
                       hour: "2-digit", minute: "2-digit",
                     })}
                   </p>
-                  <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)" }}>
+                  <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>
                     {s.lat.toFixed(5)}, {s.lng.toFixed(5)}
                     {s.similarity !== null && (
                       <span style={{ marginLeft: 8 }}>
@@ -849,10 +849,10 @@ export default function OrgAnimalDetailPage() {
         overflow: "hidden",
       }}>
         <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)" }}>
-          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>宣導</h2>
+          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>宣導</h2>
         </div>
         <div style={{ padding: "16px", display: "flex", flexDirection: "column", gap: 10 }}>
-          <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", marginBottom: 4 }}>
+          <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 4 }}>
             發布公告或緊急通報，系統將自動帶入此動物資料。
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -868,7 +868,7 @@ export default function OrgAnimalDetailPage() {
                 backgroundColor: "var(--moss)11",
                 color: "var(--moss)",
                 fontFamily: "var(--font-body)",
-                fontSize: 13,
+                fontSize: 12,
                 textDecoration: "none",
               }}
             >
@@ -887,7 +887,7 @@ export default function OrgAnimalDetailPage() {
                 backgroundColor: "var(--persimmon)11",
                 color: "var(--persimmon)",
                 fontFamily: "var(--font-body)",
-                fontSize: 13,
+                fontSize: 12,
                 textDecoration: "none",
               }}
             >
@@ -933,7 +933,7 @@ function FieldRow({
         padding: "12px 16px",
       }}>
         <div style={{ flex: 1 }}>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", display: "block", marginBottom: 2 }}>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", display: "block", marginBottom: 2 }}>
             {label}
           </span>
           {!isEditing && (
@@ -992,7 +992,7 @@ function FieldRow({
                 backgroundColor: saving ? "var(--line)" : "var(--moss)",
                 color: "var(--paper)",
                 fontFamily: "var(--font-body)",
-                fontSize: 13,
+                fontSize: 12,
                 cursor: saving ? "not-allowed" : "pointer",
               }}
             >
@@ -1009,7 +1009,7 @@ function FieldRow({
                 backgroundColor: "transparent",
                 color: "var(--ink-soft)",
                 fontFamily: "var(--font-body)",
-                fontSize: 13,
+                fontSize: 12,
                 cursor: "pointer",
               }}
             >

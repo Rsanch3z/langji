@@ -132,10 +132,10 @@ export default function OrgReviewPage() {
     <div style={{ padding: "28px 28px 48px", maxWidth: 760 }}>
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", marginBottom: 6 }}>
+        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", marginBottom: 6 }}>
           待裁定
         </h1>
-        <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)" }}>
+        <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)" }}>
           escalated 超過 12 小時的比對案件
         </p>
       </div>
@@ -162,13 +162,13 @@ export default function OrgReviewPage() {
           textAlign: "center",
         }}>
           <HourglassMedium size={44} color="var(--ink-soft)" weight="duotone" />
-          <p style={{ fontFamily: "var(--font-body)", fontSize: 15, color: "var(--ink-soft)" }}>
+          <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-soft)" }}>
             目前沒有待裁定的案件
           </p>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginBottom: 4 }}>
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 4 }}>
             共 {cases.length} 件
           </p>
           {cases.map((c) => (
@@ -260,20 +260,20 @@ function CaseRow({
 
         {/* Info */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)", marginBottom: 4 }}>
+          <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 4 }}>
             {displayName}
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <span style={{
               fontFamily: "var(--font-mono)",
-              fontSize: 11,
+              fontSize: 12,
               color: "var(--moss)",
             }}>
               同意 {c.agree_count} 票
             </span>
             <span style={{
               fontFamily: "var(--font-mono)",
-              fontSize: 11,
+              fontSize: 12,
               color: "var(--persimmon)",
             }}>
               不同意 {c.disagree_count} 票
@@ -281,14 +281,14 @@ function CaseRow({
             {simLvl && (
               <span style={{
                 fontFamily: "var(--font-mono)",
-                fontSize: 11,
+                fontSize: 12,
                 color: simColor(simLvl),
               }}>
                 {simLabel(simLvl)} {Math.round((c.similarity ?? 0) * 100)}%
               </span>
             )}
           </div>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", marginTop: 3 }}>
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", marginTop: 3 }}>
             {new Date(c.created_at).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
           </p>
         </div>
@@ -368,7 +368,7 @@ function ExpandedDetail({
         <div style={{ flex: 1 }}>
           <p style={{
             fontFamily: "var(--font-mono)",
-            fontSize: 10,
+            fontSize: 12,
             color: "var(--ink-soft)",
             marginBottom: 6,
           }}>
@@ -402,7 +402,7 @@ function ExpandedDetail({
         <div style={{ flex: 2 }}>
           <p style={{
             fontFamily: "var(--font-mono)",
-            fontSize: 10,
+            fontSize: 12,
             color: "var(--ink-soft)",
             marginBottom: 6,
           }}>
@@ -532,7 +532,7 @@ function ExpandedDetail({
               backgroundColor: deciding === passKey ? "var(--line)" : "var(--moss)",
               color: "var(--paper)",
               fontFamily: "var(--font-body)",
-              fontSize: 13,
+              fontSize: 12,
               cursor: deciding !== null ? "not-allowed" : "pointer",
               opacity: deciding !== null && deciding !== passKey ? 0.5 : 1,
             }}
@@ -553,7 +553,7 @@ function ExpandedDetail({
               backgroundColor: deciding === rejectKey ? "var(--line)" : "var(--persimmon)",
               color: "var(--paper)",
               fontFamily: "var(--font-body)",
-              fontSize: 13,
+              fontSize: 12,
               cursor: deciding !== null ? "not-allowed" : "pointer",
               opacity: deciding !== null && deciding !== rejectKey ? 0.5 : 1,
             }}

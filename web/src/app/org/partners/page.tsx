@@ -95,7 +95,7 @@ export default function OrgPartnersPage() {
   return (
     <div style={{ padding: "28px 28px 48px", maxWidth: 760 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)" }}>夥伴管理</h1>
+        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>夥伴管理</h1>
         <button
           onClick={() => { setShowAdd(true); setAddError(null); }}
           style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: "var(--radius-btn)", border: "none", backgroundColor: "var(--moss)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 14, cursor: "pointer", minHeight: 40 }}
@@ -111,7 +111,7 @@ export default function OrgPartnersPage() {
             style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: "var(--radius-btn)", border: `1px solid ${tab === t ? "var(--moss)" : "var(--line)"}`, backgroundColor: tab === t ? "rgba(47,93,80,0.08)" : "transparent", color: tab === t ? "var(--moss)" : "var(--ink-soft)", fontFamily: "var(--font-body)", fontSize: 14, cursor: "pointer", minHeight: 36 }}>
             {t === "vet" ? <Stethoscope size={15} /> : <Warehouse size={15} />}
             {TAB_LABELS[t]}
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, opacity: 0.8 }}>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, opacity: 0.8 }}>
               {partners.filter(p => p.type === t).length}
             </span>
           </button>
@@ -121,7 +121,7 @@ export default function OrgPartnersPage() {
       {/* Add form */}
       {showAdd && (
         <div style={{ marginBottom: 20, padding: 16, borderRadius: 12, border: "1px solid var(--moss)", backgroundColor: "rgba(47,93,80,0.04)" }}>
-          <p style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)", marginBottom: 12 }}>新增{TAB_LABELS[tab]}</p>
+          <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 12 }}>新增{TAB_LABELS[tab]}</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <input value={addName} onChange={e => setAddName(e.target.value)} placeholder="名稱（必填）"
               style={{ padding: "9px 12px", borderRadius: 8, border: "1px solid var(--line)", fontFamily: "var(--font-body)", fontSize: 14, backgroundColor: "var(--paper)", color: "var(--ink)", outline: "none" }} />
@@ -152,7 +152,7 @@ export default function OrgPartnersPage() {
           {[0, 1, 2].map(i => <div key={i} style={{ height: 72, borderRadius: 12, backgroundColor: "var(--line)", opacity: 0.4 }} />)}
         </div>
       ) : error ? (
-        <p style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--persimmon)" }}>{error}</p>
+        <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--persimmon)" }}>{error}</p>
       ) : filtered.length === 0 ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 24px", borderRadius: 16, border: "1px dashed var(--line)", backgroundColor: "var(--paper-raised)", textAlign: "center" }}>
           <TabIcon size={36} color="var(--ink-soft)" weight="duotone" />
@@ -164,9 +164,9 @@ export default function OrgPartnersPage() {
             <div key={p.id} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "14px 16px", borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", opacity: p.active ? 1 : 0.6 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                  <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>{p.name}</span>
+                  <span style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>{p.name}</span>
                   {!p.active && (
-                    <span style={{ padding: "1px 7px", borderRadius: 999, backgroundColor: "var(--line)", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)" }}>停用</span>
+                    <span style={{ padding: "1px 7px", borderRadius: 999, backgroundColor: "var(--line)", fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>停用</span>
                   )}
                 </div>
                 {p.address && <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", margin: "2px 0" }}>{p.address}</p>}
@@ -187,7 +187,7 @@ export default function OrgPartnersPage() {
         </div>
       )}
 
-      <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginTop: 24 }}>
+      <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", marginTop: 24 }}>
         共 {filtered.length} 筆{TAB_LABELS[tab]}
       </p>
     </div>

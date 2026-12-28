@@ -137,7 +137,7 @@ export default function OrgSidebar() {
           <p
             style={{
               fontFamily: "var(--font-heading)",
-              fontSize: 15,
+              fontSize: 14,
               color: "var(--ink)",
               lineHeight: 1.2,
             }}
@@ -147,7 +147,7 @@ export default function OrgSidebar() {
           <p
             style={{
               fontFamily: "var(--font-mono)",
-              fontSize: 10,
+              fontSize: 12,
               color: "var(--ink-soft)",
               marginTop: 2,
             }}
@@ -188,7 +188,7 @@ export default function OrgSidebar() {
             borderRadius: 10,
             textDecoration: "none",
             fontFamily: "var(--font-body)",
-            fontSize: 13,
+            fontSize: 12,
             color: "var(--ink-soft)",
           }}
         >

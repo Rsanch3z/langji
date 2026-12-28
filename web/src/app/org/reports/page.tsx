@@ -62,7 +62,7 @@ function StatCard({
       <span
         style={{
           fontFamily: "var(--font-heading)",
-          fontSize: 28,
+          fontSize: 24,
           color: "var(--ink)",
           lineHeight: 1.1,
         }}
@@ -100,7 +100,7 @@ function BarChart({ items, max }: { items: BarItem[]; max: number }) {
             <span
               style={{
                 fontFamily: "var(--font-body)",
-                fontSize: 13,
+                fontSize: 12,
                 color: "var(--ink-soft)",
                 width: 64,
                 flexShrink: 0,
@@ -132,7 +132,7 @@ function BarChart({ items, max }: { items: BarItem[]; max: number }) {
             <span
               style={{
                 fontFamily: "var(--font-mono)",
-                fontSize: 13,
+                fontSize: 12,
                 color: "var(--ink)",
                 width: 36,
                 flexShrink: 0,
@@ -208,7 +208,7 @@ export default function OrgReportsPage() {
           <h1
             style={{
               fontFamily: "var(--font-heading)",
-              fontSize: 22,
+              fontSize: 20,
               color: "var(--ink)",
             }}
           >
@@ -227,7 +227,7 @@ export default function OrgReportsPage() {
             backgroundColor: "var(--paper-raised)",
             color: "var(--ink)",
             fontFamily: "var(--font-body)",
-            fontSize: 13,
+            fontSize: 12,
             cursor: "pointer",
           }}
         >
@@ -253,7 +253,7 @@ export default function OrgReportsPage() {
           <span
             style={{
               fontFamily: "var(--font-body)",
-              fontSize: 13,
+              fontSize: 12,
               color: "var(--persimmon)",
             }}
           >
@@ -281,7 +281,7 @@ export default function OrgReportsPage() {
             <h2
               style={{
                 fontFamily: "var(--font-heading)",
-                fontSize: 15,
+                fontSize: 14,
                 color: "var(--ink-soft)",
                 marginBottom: 14,
                 textTransform: "uppercase",
@@ -344,7 +344,7 @@ export default function OrgReportsPage() {
               <h2
                 style={{
                   fontFamily: "var(--font-heading)",
-                  fontSize: 15,
+                  fontSize: 14,
                   color: "var(--ink)",
                 }}
               >
@@ -359,7 +359,7 @@ export default function OrgReportsPage() {
             <h2
               style={{
                 fontFamily: "var(--font-heading)",
-                fontSize: 15,
+                fontSize: 14,
                 color: "var(--ink-soft)",
                 marginBottom: 14,
                 textTransform: "uppercase",
@@ -380,7 +380,7 @@ export default function OrgReportsPage() {
                   width: "100%",
                   borderCollapse: "collapse",
                   fontFamily: "var(--font-body)",
-                  fontSize: 13,
+                  fontSize: 12,
                 }}
               >
                 <thead>

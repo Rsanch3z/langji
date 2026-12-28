@@ -69,7 +69,7 @@ function Badge({ label, color }: { label: string; color: string }) {
       display: "inline-block",
       padding: "2px 8px",
       borderRadius: 999,
-      fontSize: 11,
+      fontSize: 12,
       fontFamily: "var(--font-mono)",
       backgroundColor: color + "22",
       color: color,
@@ -155,7 +155,7 @@ function EditDrawer({
       padding: "16px",
     }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-        <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+        <span style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>
           編輯動物資料
         </span>
         <button
@@ -177,7 +177,7 @@ function EditDrawer({
 
       {/* Name */}
       <div style={{ marginBottom: 12 }}>
-        <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
+        <label style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
           名稱
         </label>
         <input
@@ -191,7 +191,7 @@ function EditDrawer({
 
       {/* Ear Notch chips */}
       <div style={{ marginBottom: 12 }}>
-        <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 8 }}>
+        <label style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 8 }}>
           耳剪標記
         </label>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -209,7 +209,7 @@ function EditDrawer({
                   backgroundColor: active ? color + "22" : "transparent",
                   color: active ? color : "var(--ink-soft)",
                   fontFamily: "var(--font-body)",
-                  fontSize: 13,
+                  fontSize: 12,
                   cursor: "pointer",
                 }}
               >
@@ -222,7 +222,7 @@ function EditDrawer({
 
       {/* Neuter status dropdown */}
       <div style={{ marginBottom: 16 }}>
-        <label style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
+        <label style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", display: "block", marginBottom: 6 }}>
           絕育狀態
         </label>
         <select
@@ -269,7 +269,7 @@ function EditDrawer({
           backgroundColor: saving ? "var(--line)" : "var(--ochre)",
           color: "var(--paper)",
           fontFamily: "var(--font-heading)",
-          fontSize: 15,
+          fontSize: 14,
           cursor: saving ? "not-allowed" : "pointer",
           display: "flex",
           alignItems: "center",
@@ -342,7 +342,7 @@ function AnimalRow({
           {/* Info */}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
-              <span style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+              <span style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)" }}>
                 {displayName}
               </span>
               <Badge
@@ -360,7 +360,7 @@ function AnimalRow({
                   gap: 3,
                   padding: "2px 8px",
                   borderRadius: 999,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontFamily: "var(--font-mono)",
                   backgroundColor: "var(--persimmon)22",
                   color: "var(--persimmon)",
@@ -371,10 +371,10 @@ function AnimalRow({
                 </span>
               )}
             </div>
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)", marginBottom: 2 }}>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 2 }}>
               {SEX_LABEL[animal.sex] ?? animal.sex} · {EAR_NOTCH_LABEL[animal.ear_notch] ?? animal.ear_notch} · {animal.sighting_count} 次目擊
             </p>
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink-soft)" }}>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>
               ID: {animal.id.slice(0, 8)}…
             </p>
           </div>
@@ -506,7 +506,7 @@ export default function OrgAnimalsPage() {
     <div style={{ padding: "28px 28px 48px" }}>
       {/* Page title */}
       <div style={{ marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", margin: 0 }}>動物管理</h1>
+        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", margin: 0 }}>動物管理</h1>
         <div style={{ display: "flex", gap: 8 }}>
           <Link
             href="/org/animals/new"
@@ -515,7 +515,7 @@ export default function OrgAnimalsPage() {
               padding: "8px 14px", borderRadius: 8,
               border: "none", backgroundColor: "var(--ochre)",
               color: "var(--paper)", cursor: "pointer",
-              fontFamily: "var(--font-body)", fontSize: 13,
+              fontFamily: "var(--font-body)", fontSize: 12,
               textDecoration: "none",
             }}
           >
@@ -529,7 +529,7 @@ export default function OrgAnimalsPage() {
               padding: "8px 14px", borderRadius: 8,
               border: "1px solid var(--line)", backgroundColor: "transparent",
               color: "var(--ink-soft)", cursor: "pointer",
-              fontFamily: "var(--font-body)", fontSize: 13,
+              fontFamily: "var(--font-body)", fontSize: 12,
               textDecoration: "none",
             }}
           >
@@ -543,7 +543,7 @@ export default function OrgAnimalsPage() {
               padding: "8px 14px", borderRadius: 8,
               border: "1px solid var(--line)", backgroundColor: "transparent",
               color: "var(--ink-soft)", cursor: "pointer",
-              fontFamily: "var(--font-body)", fontSize: 13,
+              fontFamily: "var(--font-body)", fontSize: 12,
             }}
           >
             <DownloadSimple size={15} />
@@ -594,7 +594,7 @@ export default function OrgAnimalsPage() {
                   backgroundColor: active ? "var(--moss)" + "22" : "transparent",
                   color: active ? "var(--moss)" : "var(--ink-soft)",
                   fontFamily: "var(--font-mono)",
-                  fontSize: 11,
+                  fontSize: 12,
                   cursor: "pointer",
                 }}
               >
@@ -619,7 +619,7 @@ export default function OrgAnimalsPage() {
                   backgroundColor: active ? "var(--persimmon)" + "22" : "transparent",
                   color: active ? "var(--persimmon)" : "var(--ink-soft)",
                   fontFamily: "var(--font-mono)",
-                  fontSize: 11,
+                  fontSize: 12,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -661,7 +661,7 @@ export default function OrgAnimalsPage() {
                 backgroundColor: "transparent",
                 color: "var(--persimmon)",
                 fontFamily: "var(--font-body)",
-                fontSize: 13,
+                fontSize: 12,
                 cursor: "pointer",
               }}
             >
@@ -677,7 +677,7 @@ export default function OrgAnimalsPage() {
           </div>
         ) : (
           <div>
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginBottom: 10 }}>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 10 }}>
               顯示 {visible.length} / {filtered.length} 筆
             </p>
             {visible.map((animal) => (
@@ -700,7 +700,7 @@ export default function OrgAnimalsPage() {
                   backgroundColor: "transparent",
                   color: "var(--ink-soft)",
                   fontFamily: "var(--font-body)",
-                  fontSize: 13,
+                  fontSize: 12,
                   cursor: "pointer",
                   marginTop: 6,
                 }}

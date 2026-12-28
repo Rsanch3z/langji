@@ -14,7 +14,7 @@ type Sex = "male" | "female" | "unknown";
 
 function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
-    <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", marginBottom: 6 }}>
+    <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 6 }}>
       {children}{required && <span style={{ color: "var(--persimmon)", marginLeft: 2 }}>*</span>}
     </p>
   );
@@ -37,7 +37,7 @@ function ChipGroup<T extends string>({
             backgroundColor: value === o.value ? "var(--ochre)" : "transparent",
             color: value === o.value ? "var(--paper)" : "var(--ink-soft)",
             fontFamily: "var(--font-body)",
-            fontSize: 13,
+            fontSize: 12,
             cursor: "pointer",
           }}
         >
@@ -101,7 +101,7 @@ export default function OrgAnimalNewPage() {
         </h1>
       </div>
 
-      <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)", marginBottom: 24, lineHeight: 1.6 }}>
+      <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 24, lineHeight: 1.6 }}>
         由機構直接建立，不需走 AI 比對流程。建立後可到動物頁面新增目擊紀錄。
       </p>
 
@@ -209,7 +209,7 @@ export default function OrgAnimalNewPage() {
         </div>
 
         {error && (
-          <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--persimmon)" }}>{error}</p>
+          <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--persimmon)" }}>{error}</p>
         )}
 
         <button
@@ -226,7 +226,7 @@ export default function OrgAnimalNewPage() {
             backgroundColor: saving ? "var(--line)" : "var(--ochre)",
             color: "var(--paper)",
             fontFamily: "var(--font-heading)",
-            fontSize: 15,
+            fontSize: 14,
             cursor: saving ? "not-allowed" : "pointer",
           }}
         >

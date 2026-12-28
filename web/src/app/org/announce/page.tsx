@@ -65,7 +65,7 @@ function KindBadge({ kind }: { kind: AnnouncementKind }) {
         display: "inline-block",
         padding: "2px 8px",
         borderRadius: 6,
-        fontSize: 11,
+        fontSize: 12,
         fontFamily: "var(--font-mono)",
         fontWeight: 600,
         color: color,
@@ -263,7 +263,7 @@ function AnnouncePageContent() {
           <h1
             style={{
               fontFamily: "var(--font-heading)",
-              fontSize: 22,
+              fontSize: 20,
               color: "var(--ink)",
               margin: 0,
             }}
@@ -273,7 +273,7 @@ function AnnouncePageContent() {
           <p
             style={{
               fontFamily: "var(--font-body)",
-              fontSize: 13,
+              fontSize: 12,
               color: "var(--ink-soft)",
               marginTop: 4,
             }}
@@ -291,7 +291,7 @@ function AnnouncePageContent() {
             border: "none",
             cursor: "pointer",
             fontFamily: "var(--font-body)",
-            fontSize: 13,
+            fontSize: 12,
             fontWeight: 600,
           }}
         >
@@ -317,7 +317,7 @@ function AnnouncePageContent() {
           <span
             style={{
               fontFamily: "var(--font-body)",
-              fontSize: 13,
+              fontSize: 12,
               color: "var(--ochre)",
             }}
           >
@@ -348,7 +348,7 @@ function AnnouncePageContent() {
             <h2
               style={{
                 fontFamily: "var(--font-heading)",
-                fontSize: 15,
+                fontSize: 14,
                 color: "var(--ink)",
                 margin: 0,
               }}
@@ -398,7 +398,7 @@ function AnnouncePageContent() {
                     backgroundColor: "var(--paper)",
                     color: "var(--ink)",
                     fontFamily: "var(--font-body)",
-                    fontSize: 13,
+                    fontSize: 12,
                   }}
                 >
                   {(Object.keys(KIND_LABELS) as AnnouncementKind[]).map((k) => (
@@ -435,7 +435,7 @@ function AnnouncePageContent() {
                     backgroundColor: "var(--paper)",
                     color: "var(--ink)",
                     fontFamily: "var(--font-body)",
-                    fontSize: 13,
+                    fontSize: 12,
                     boxSizing: "border-box",
                   }}
                 />
@@ -467,7 +467,7 @@ function AnnouncePageContent() {
                     backgroundColor: "var(--paper)",
                     color: "var(--ink)",
                     fontFamily: "var(--font-body)",
-                    fontSize: 13,
+                    fontSize: 12,
                     resize: "vertical",
                     boxSizing: "border-box",
                   }}
@@ -500,7 +500,7 @@ function AnnouncePageContent() {
                     backgroundColor: "var(--paper)",
                     color: "var(--ink)",
                     fontFamily: "var(--font-body)",
-                    fontSize: 13,
+                    fontSize: 12,
                     boxSizing: "border-box",
                   }}
                 />
@@ -576,7 +576,7 @@ function AnnouncePageContent() {
                   gap: 8,
                   cursor: "pointer",
                   fontFamily: "var(--font-body)",
-                  fontSize: 13,
+                  fontSize: 12,
                   color: "var(--ink)",
                 }}
               >
@@ -616,7 +616,7 @@ function AnnouncePageContent() {
                   color: "var(--ink-soft)",
                   cursor: "pointer",
                   fontFamily: "var(--font-body)",
-                  fontSize: 13,
+                  fontSize: 12,
                 }}
               >
                 取消
@@ -635,7 +635,7 @@ function AnnouncePageContent() {
                   border: "none",
                   cursor: submitting ? "not-allowed" : "pointer",
                   fontFamily: "var(--font-body)",
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: 600,
                 }}
               >
@@ -652,7 +652,7 @@ function AnnouncePageContent() {
         <p
           style={{
             fontFamily: "var(--font-body)",
-            fontSize: 13,
+            fontSize: 12,
             color: "var(--ink-soft)",
             textAlign: "center",
             padding: "32px 0",
@@ -664,7 +664,7 @@ function AnnouncePageContent() {
         <p
           style={{
             fontFamily: "var(--font-body)",
-            fontSize: 13,
+            fontSize: 12,
             color: "var(--persimmon)",
             textAlign: "center",
             padding: "32px 0",
@@ -722,7 +722,7 @@ function AnnouncePageContent() {
                       gap: 4,
                       padding: "2px 8px",
                       borderRadius: 5,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontFamily: "var(--font-mono)",
                       color: a.is_published ? "var(--moss)" : "var(--ink-soft)",
                       backgroundColor: a.is_published
@@ -781,7 +781,7 @@ function AnnouncePageContent() {
                     <span
                       style={{
                         fontFamily: "var(--font-mono)",
-                        fontSize: 11,
+                        fontSize: 12,
                         color: "var(--ink-soft)",
                       }}
                     >
@@ -793,7 +793,7 @@ function AnnouncePageContent() {
                   <span
                     style={{
                       fontFamily: "var(--font-mono)",
-                      fontSize: 11,
+                      fontSize: 12,
                       color: "var(--ink-soft)",
                     }}
                   >
@@ -849,7 +849,7 @@ export default function AnnouncePage() {
   return (
     <Suspense fallback={
       <div style={{ padding: "28px 24px" }}>
-        <p style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)" }}>
+        <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)" }}>
           載入中…
         </p>
       </div>

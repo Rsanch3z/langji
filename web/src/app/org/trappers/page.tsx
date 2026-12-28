@@ -92,7 +92,7 @@ export default function OrgTrappersPage() {
       {/* Header */}
       <div style={{ marginBottom: 24, display: "flex", alignItems: "center", gap: 10 }}>
         <Warehouse size={22} color="var(--ochre)" weight="fill" />
-        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)" }}>
+        <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>
           誘捕員管理
         </h1>
       </div>
@@ -132,7 +132,7 @@ export default function OrgTrappersPage() {
             backgroundColor: "var(--paper)",
           }}>
             {["暱稱", "任務數", "安全須知", "狀態", ""].map((h) => (
-              <span key={h} style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)" }}>{h}</span>
+              <span key={h} style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>{h}</span>
             ))}
           </div>
 
@@ -148,10 +148,10 @@ export default function OrgTrappersPage() {
                 <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink)" }}>
                   {trapper.nickname ?? "—"}
                 </span>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--ink)" }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink)" }}>
                   {trapper.task_count}
                 </span>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: trapper.safety_ack_at ? "var(--moss)" : "var(--persimmon)" }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: trapper.safety_ack_at ? "var(--moss)" : "var(--persimmon)" }}>
                   {formatDate(trapper.safety_ack_at)}
                 </span>
                 <span style={{
@@ -159,7 +159,7 @@ export default function OrgTrappersPage() {
                   alignItems: "center",
                   gap: 4,
                   fontFamily: "var(--font-mono)",
-                  fontSize: 11,
+                  fontSize: 12,
                   color: trapper.suspended ? "var(--persimmon)" : "var(--moss)",
                 }}>
                   {trapper.suspended ? "已暫停" : "正常"}
@@ -239,7 +239,7 @@ export default function OrgTrappersPage() {
                       borderRadius: 8,
                       border: "1px solid var(--line)",
                       backgroundColor: "var(--paper)",
-                      fontSize: 13,
+                      fontSize: 12,
                       color: "var(--ink)",
                       outline: "none",
                       fontFamily: "var(--font-body)",
@@ -255,7 +255,7 @@ export default function OrgTrappersPage() {
                       backgroundColor: !reason.trim() || saving === trapper.user_id ? "var(--line)" : "var(--persimmon)",
                       color: "var(--paper)",
                       fontFamily: "var(--font-body)",
-                      fontSize: 13,
+                      fontSize: 12,
                       cursor: !reason.trim() || saving === trapper.user_id ? "not-allowed" : "pointer",
                     }}
                   >
@@ -270,7 +270,7 @@ export default function OrgTrappersPage() {
                       backgroundColor: "transparent",
                       color: "var(--ink-soft)",
                       fontFamily: "var(--font-body)",
-                      fontSize: 13,
+                      fontSize: 12,
                       cursor: "pointer",
                     }}
                   >

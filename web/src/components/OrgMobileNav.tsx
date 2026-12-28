@@ -50,7 +50,7 @@ export default function OrgMobileNav() {
               display: "flex",
               alignItems: "center",
               fontFamily: "var(--font-body)",
-              fontSize: 13,
+              fontSize: 14,
               color: active ? "var(--moss)" : "var(--ink-soft)",
               textDecoration: "none",
               borderBottom: active ? "2px solid var(--moss)" : "2px solid transparent",

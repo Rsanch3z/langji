@@ -38,7 +38,7 @@ function StatCard({ value, label, color, note }: { value: string | number; label
     }}>
       <p style={{
         fontFamily: "var(--font-mono)",
-        fontSize: 26,
+        fontSize: 24,
         color: color ?? "var(--ochre)",
         lineHeight: 1,
         marginBottom: 4,
@@ -47,7 +47,7 @@ function StatCard({ value, label, color, note }: { value: string | number; label
       </p>
       <p style={{
         fontFamily: "var(--font-body)",
-        fontSize: 11,
+        fontSize: 12,
         color: "var(--ink-soft)",
         lineHeight: 1.3,
       }}>
@@ -56,7 +56,7 @@ function StatCard({ value, label, color, note }: { value: string | number; label
       {note && (
         <p style={{
           fontFamily: "var(--font-mono)",
-          fontSize: 10,
+          fontSize: 12,
           color: "var(--ink-soft)",
           marginTop: 2,
           lineHeight: 1.2,
@@ -88,7 +88,7 @@ function SkeletonCard() {
 function EarNotchBar({ left, right, none, unclear }: { left: number; right: number; none: number; unclear: number }) {
   const total = left + right + none + unclear;
   if (total === 0) {
-    return <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>尚無資料</p>;
+    return <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>尚無資料</p>;
   }
 
   const pct = (n: number) => total > 0 ? Math.round(n / total * 100) : 0;
@@ -119,7 +119,7 @@ function EarNotchBar({ left, right, none, unclear }: { left: number; right: numb
           <div style={{ width: 48, textAlign: "right", flexShrink: 0 }}>
             <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink)" }}>
               {value}
-              <span style={{ fontSize: 10, color: "var(--ink-soft)", marginLeft: 2 }}>({pct(value)}%)</span>
+              <span style={{ fontSize: 12, color: "var(--ink-soft)", marginLeft: 2 }}>({pct(value)}%)</span>
             </span>
           </div>
         </div>
@@ -238,7 +238,7 @@ export default function OrgPage() {
             }}>
               <h2 style={{
                 fontFamily: "var(--font-heading)",
-                fontSize: 15,
+                fontSize: 14,
                 color: "var(--ink)",
                 marginBottom: 14,
               }}>

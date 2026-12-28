@@ -45,7 +45,7 @@ function StatusBadge({ status }: { status: string }) {
       display: "inline-block",
       padding: "2px 8px",
       borderRadius: 999,
-      fontSize: 11,
+      fontSize: 12,
       fontFamily: "var(--font-mono)",
       backgroundColor: color + "22",
       color,
@@ -69,7 +69,7 @@ function StatBox({ value, label, color }: { value: number; label: string; color?
     }}>
       <p style={{
         fontFamily: "var(--font-mono)",
-        fontSize: 26,
+        fontSize: 24,
         color: color ?? "var(--ochre)",
         lineHeight: 1,
         marginBottom: 4,
@@ -78,7 +78,7 @@ function StatBox({ value, label, color }: { value: number; label: string; color?
       </p>
       <p style={{
         fontFamily: "var(--font-body)",
-        fontSize: 11,
+        fontSize: 12,
         color: "var(--ink-soft)",
         lineHeight: 1.3,
       }}>
@@ -134,7 +134,7 @@ export default function OrgTrapPage() {
       <div style={{ marginBottom: 24, display: "flex", alignItems: "center", gap: 10 }}>
         <Package size={22} color="var(--ochre)" weight="fill" />
         <div>
-          <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)" }}>
+          <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)" }}>
             誘捕任務
           </h1>
         </div>
@@ -187,7 +187,7 @@ export default function OrgTrapPage() {
                 backgroundColor: "var(--paper)",
               }}>
                 {["動物", "誘捕員", "狀態", "最後看守", ""].map((h) => (
-                  <span key={h} style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)" }}>{h}</span>
+                  <span key={h} style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>{h}</span>
                 ))}
               </div>
 
@@ -207,11 +207,11 @@ export default function OrgTrapPage() {
                   <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink)" }}>
                     {task.animal_name ?? "未命名"}
                   </span>
-                  <span style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--ink-soft)" }}>
+                  <span style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)" }}>
                     {task.trapper_nickname ?? "—"}
                   </span>
                   <StatusBadge status={task.status} />
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)" }}>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>
                     {formatCheckTime(task.last_check_at)}
                   </span>
                   <div style={{ display: "flex", justifyContent: "center" }}>
@@ -225,7 +225,7 @@ export default function OrgTrapPage() {
           )}
 
           {stats && (
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)", marginTop: 16 }}>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", marginTop: 16 }}>
               目前待審目擊：{stats.pending_sightings} 筆
             </p>
           )}

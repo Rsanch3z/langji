@@ -68,13 +68,13 @@ export default function OrgApplyPage() {
           <div style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: "var(--moss)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
             <SealCheck size={32} color="var(--paper)" weight="fill" />
           </div>
-          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", marginBottom: 12 }}>申請已送出</h2>
+          <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", marginBottom: 12 }}>申請已送出</h2>
           <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.7, marginBottom: 32 }}>
             我們會在 3–5 個工作天內審核您的申請，並以 Email 通知結果。
           </p>
           <button
             onClick={() => router.push("/login")}
-            style={{ padding: "14px 32px", borderRadius: 10, border: "none", backgroundColor: "var(--moss)", color: "var(--paper)", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer" }}>
+            style={{ padding: "14px 32px", borderRadius: 10, border: "none", backgroundColor: "var(--moss)", color: "var(--paper)", fontSize: 14, fontFamily: "var(--font-heading)", cursor: "pointer" }}>
             回到登入
           </button>
         </div>
@@ -84,7 +84,7 @@ export default function OrgApplyPage() {
 
   const inputStyle: React.CSSProperties = {
     width: "100%", padding: "12px 14px", borderRadius: 10, border: "1px solid var(--line)",
-    backgroundColor: "var(--paper-raised)", fontSize: 15, color: "var(--ink)", outline: "none", boxSizing: "border-box",
+    backgroundColor: "var(--paper-raised)", fontSize: 14, color: "var(--ink)", outline: "none", boxSizing: "border-box",
   };
   const labelStyle: React.CSSProperties = {
     fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-mono)", display: "block", marginBottom: 6,
@@ -104,8 +104,8 @@ export default function OrgApplyPage() {
               <Buildings size={24} color="var(--paper)" weight="fill" />
             </div>
             <div>
-              <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", margin: 0 }}>申請機構帳號</h1>
-              <p style={{ fontSize: 13, color: "var(--ink-soft)", marginTop: 2, fontFamily: "var(--font-body)" }}>政府機構 · 動保團體 · 獸醫院</p>
+              <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", margin: 0 }}>申請機構帳號</h1>
+              <p style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 2, fontFamily: "var(--font-body)" }}>政府機構 · 動保團體 · 獸醫院</p>
             </div>
           </div>
         </div>
@@ -163,14 +163,14 @@ export default function OrgApplyPage() {
           {authed === false && (
             <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--gold, #d9a627)" }}>
               <Warning size={16} color="var(--gold, #d9a627)" weight="fill" style={{ marginTop: 1, flexShrink: 0 }} />
-              <p style={{ fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
+              <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
                 送出前需要先登入。填好後點「送出申請」，系統會引導您登入，登入後自動回到本頁繼續。
               </p>
             </div>
           )}
 
           {error && (
-            <p style={{ fontSize: 13, color: "var(--persimmon)", padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--persimmon)" }}>{error}</p>
+            <p style={{ fontSize: 12, color: "var(--persimmon)", padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--persimmon)" }}>{error}</p>
           )}
 
           <button type="submit" disabled={loading}
