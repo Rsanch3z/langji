@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 
 function escapeCsvField(val: string | number | null | undefined): string {
   if (val === null || val === undefined) return "";
-  const str = String(val);
+  let str = String(val);
+  // Prevent CSV formula injection (Excel/LibreOffice would execute these as formulas)
+  if (/^[=+\-@]/.test(str)) str = "'" + str;
   if (str.includes(",") || str.includes('"') || str.includes("\n")) {
     return `"${str.replace(/"/g, '""')}"`;
   }

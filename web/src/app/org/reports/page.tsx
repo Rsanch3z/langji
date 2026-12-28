@@ -9,6 +9,7 @@ interface ReportData {
   total_animals: number;
   neutered: number;
   neutered_pct: number;
+  unknown_count: number;
   monthly: { month: string; trap_count: number; neutered_count: number }[];
 }
 
@@ -304,7 +305,21 @@ export default function OrgReportsPage() {
                 value={stats.neutered}
                 sub={`${report.neutered_pct}% 完成率`}
               />
+              <StatCard
+                label="狀態未知"
+                value={report.unknown_count}
+              />
             </div>
+            <p
+              style={{
+                fontFamily: "var(--font-body)",
+                fontSize: 12,
+                color: "var(--ink-soft)",
+                marginTop: 10,
+              }}
+            >
+              完成率以已確認絕育／（已確認絕育＋已確認未絕育）計算，不含狀態未知，只代表有紀錄的動物，非全族群比例。
+            </p>
           </section>
 
           {/* Ear notch distribution chart */}

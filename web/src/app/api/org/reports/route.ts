@@ -28,17 +28,26 @@ export async function GET() {
     .select("id", { count: "exact", head: true })
     .in("status", ["active", "provisional"]);
 
-  // 4. Neutered count
+  // 4. Neutered / intact counts (for rate: exclude unknown/possibly_intact)
   const { count: neutered } = await db
     .from("animals")
     .select("id", { count: "exact", head: true })
     .in("status", ["active", "provisional"])
     .eq("neuter_status", "confirmed_neutered");
 
+  const { count: intact } = await db
+    .from("animals")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["active", "provisional"])
+    .eq("neuter_status", "confirmed_intact");
+
   const totalAnimals = total ?? 0;
   const neuteredCount = neutered ?? 0;
-  const neuteredPct =
-    totalAnimals > 0 ? Math.round((neuteredCount / totalAnimals) * 100) : 0;
+  const intactCount = intact ?? 0;
+  // SPEC §8.3: 絕育率 = 已確認絕育 / (已確認絕育 + 已確認未絕育)，不含狀態未知
+  const knownCount = neuteredCount + intactCount;
+  const neuteredPct = knownCount > 0 ? Math.round((neuteredCount / knownCount) * 100) : 0;
+  const unknownCount = totalAnimals - knownCount;
 
   // 5. Monthly breakdown: verified trap tasks grouped by month (last 12 months)
   // We use created_at on trap_tasks where verification = 'verified'
@@ -86,6 +95,7 @@ export async function GET() {
     total_animals: totalAnimals,
     neutered: neuteredCount,
     neutered_pct: neuteredPct,
+    unknown_count: unknownCount,
     monthly,
   });
 }

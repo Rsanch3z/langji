@@ -31,8 +31,9 @@ export async function POST(request: NextRequest) {
   }
 
   const text = await request.text();
-  const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+  const lines = text.split("\n").map(l => l.replace(/\r$/, "").trim()).filter(Boolean);
   if (lines.length < 2) return NextResponse.json({ error: "CSV 至少需要標題列與一筆資料" }, { status: 400 });
+  if (lines.length > 501) return NextResponse.json({ error: "單次最多匯入 500 筆，請分批上傳" }, { status: 400 });
 
   const header = parseCsvRow(lines[0]).map(h => h.toLowerCase());
   const colIdx = (name: string) => header.indexOf(name);
@@ -66,15 +67,17 @@ export async function POST(request: NextRequest) {
     if (!neuter_status || !VALID_NEUTER_STATUS.includes(neuter_status)) { errors.push({ row: i + 1, reason: `neuter_status 無效：${neuter_status}` }); continue; }
 
     const rawSex = get(iSex);
+    const sanitize = (s: string | null, max: number) =>
+      s ? s.replace(/^[=+\-@]/, "").slice(0, max) || null : null;
     rows.push({
       species,
       ear_notch,
       neuter_status,
-      name: get(iName),
+      name: sanitize(get(iName), 60),
       sex: rawSex && VALID_SEX.includes(rawSex) ? rawSex : "unknown",
-      coat_color: get(iCoatColor) || "unknown",
-      microchip: get(iMicrochip),
-      marks: get(iMarks),
+      coat_color: sanitize(get(iCoatColor), 100) || "unknown",
+      microchip: sanitize(get(iMicrochip), 20),
+      marks: sanitize(get(iMarks), 500),
     });
   }
 
