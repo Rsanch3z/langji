@@ -110,3 +110,53 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({ animals: result });
 }
+
+export async function POST(request: NextRequest) {
+  const auth = await createServerSupabase();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const db = createServiceSupabase();
+  const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).single();
+  if (!profile || !["org", "admin"].includes(profile.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const body = await request.json();
+  const { species, name, ear_notch, sex, coat_color, neuter_status, microchip, marks } = body;
+
+  const VALID_SPECIES = ["cat", "dog"];
+  const VALID_EAR_NOTCH = ["left", "right", "none", "unclear"];
+  const VALID_NEUTER_STATUS = ["confirmed_neutered", "confirmed_intact", "possibly_intact", "unknown"];
+  const VALID_SEX = ["male", "female", "unknown"];
+
+  if (!species || !VALID_SPECIES.includes(species)) {
+    return NextResponse.json({ error: "Invalid species" }, { status: 400 });
+  }
+  if (!ear_notch || !VALID_EAR_NOTCH.includes(ear_notch)) {
+    return NextResponse.json({ error: "Invalid ear_notch" }, { status: 400 });
+  }
+  if (!neuter_status || !VALID_NEUTER_STATUS.includes(neuter_status)) {
+    return NextResponse.json({ error: "Invalid neuter_status" }, { status: 400 });
+  }
+
+  const { data: animal, error } = await db.from("animals").insert({
+    species,
+    name: name?.trim() || null,
+    ear_notch,
+    sex: VALID_SEX.includes(sex) ? sex : "unknown",
+    coat_color: coat_color?.trim() || "unknown",
+    neuter_status,
+    microchip: microchip?.trim() || null,
+    marks: marks?.trim() || null,
+    status: "active",
+    created_by: user.id,
+  }).select("id").single();
+
+  if (error) {
+    console.error("org animal create error:", error);
+    return NextResponse.json({ error: "Failed to create" }, { status: 500 });
+  }
+
+  return NextResponse.json({ id: animal.id }, { status: 201 });
+}

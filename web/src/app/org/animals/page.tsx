@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { PawPrint, WarningCircle, X, Check, ShieldCheck, DownloadSimple } from "@phosphor-icons/react";
+import { PawPrint, WarningCircle, X, Check, ShieldCheck, DownloadSimple, Plus, UploadSimple } from "@phosphor-icons/react";
 import Link from "next/link";
 
 interface OrgAnimal {
@@ -507,25 +507,49 @@ export default function OrgAnimalsPage() {
       {/* Page title */}
       <div style={{ marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <h1 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "var(--ink)", margin: 0 }}>動物管理</h1>
-        <button
-          onClick={() => window.open("/api/org/export", "_blank")}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            padding: "8px 14px",
-            borderRadius: 8,
-            border: "1px solid var(--line)",
-            backgroundColor: "transparent",
-            color: "var(--ink-soft)",
-            cursor: "pointer",
-            fontFamily: "var(--font-body)",
-            fontSize: 13,
-          }}
-        >
-          <DownloadSimple size={15} />
-          匯出 CSV
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Link
+            href="/org/animals/new"
+            style={{
+              display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 14px", borderRadius: 8,
+              border: "none", backgroundColor: "var(--ochre)",
+              color: "var(--paper)", cursor: "pointer",
+              fontFamily: "var(--font-body)", fontSize: 13,
+              textDecoration: "none",
+            }}
+          >
+            <Plus size={15} />
+            新增建檔
+          </Link>
+          <Link
+            href="/org/animals/import"
+            style={{
+              display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 14px", borderRadius: 8,
+              border: "1px solid var(--line)", backgroundColor: "transparent",
+              color: "var(--ink-soft)", cursor: "pointer",
+              fontFamily: "var(--font-body)", fontSize: 13,
+              textDecoration: "none",
+            }}
+          >
+            <UploadSimple size={15} />
+            CSV 匯入
+          </Link>
+          <button
+            onClick={() => window.open("/api/org/export", "_blank")}
+            style={{
+              display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 14px", borderRadius: 8,
+              border: "1px solid var(--line)", backgroundColor: "transparent",
+              color: "var(--ink-soft)", cursor: "pointer",
+              fontFamily: "var(--font-body)", fontSize: 13,
+            }}
+          >
+            <DownloadSimple size={15} />
+            匯出 CSV
+          </button>
+        </div>
       </div>
 
       {/* Filter bar */}
