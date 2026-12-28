@@ -523,7 +523,7 @@ export default function OrgAnimalsPage() {
             新增建檔
           </Link>
           <Link
-            href="/org/animals/import"
+            href="/org/animals/ai-import"
             style={{
               display: "flex", alignItems: "center", gap: 6,
               padding: "8px 14px", borderRadius: 8,
@@ -534,7 +534,7 @@ export default function OrgAnimalsPage() {
             }}
           >
             <UploadSimple size={15} />
-            CSV 匯入
+            智慧匯入
           </Link>
           <button
             onClick={() => window.open("/api/org/export", "_blank")}
