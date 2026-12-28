@@ -1,7 +1,9 @@
 import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
+
+const NEARBY_DEG = 0.14; // ~15 km bounding box (SPEC §5.5.1)
 
 function snapGrid(coord: number) {
   return Math.round(coord / 0.005) * 0.005;
@@ -17,12 +19,40 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export async function GET() {
+type SightingRow = {
+  id: string;
+  animal_id: string | null;
+  lat: number;
+  lng: number;
+  crop_path: string | null;
+  taken_at: string;
+};
+
+export async function GET(request: NextRequest) {
   const auth = await createServerSupabase();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const { searchParams } = new URL(request.url);
+  let userLat = parseFloat(searchParams.get("lat") ?? "");
+  let userLng = parseFloat(searchParams.get("lng") ?? "");
+
   const db = createServiceSupabase();
+
+  // 沒有傳座標時，以最近一次拍照地點為中心（SPEC §5.5.1）
+  if (isNaN(userLat) || isNaN(userLng)) {
+    const { data: last } = await db
+      .from("sightings")
+      .select("lat, lng")
+      .eq("user_id", user.id)
+      .eq("status", "confirmed")
+      .order("taken_at", { ascending: false })
+      .limit(1)
+      .single();
+    if (last) { userLat = last.lat; userLng = last.lng; }
+  }
+
+  const hasLocation = !isNaN(userLat) && !isNaN(userLng);
 
   const { data: myCollections } = await db
     .from("collections")
@@ -30,23 +60,49 @@ export async function GET() {
     .eq("user_id", user.id);
   const myAnimalIds = new Set((myCollections ?? []).map(c => c.animal_id));
 
-  const { data: sightings } = await db
-    .from("sightings")
-    .select("id, animal_id, lat, lng, crop_path, taken_at")
-    .eq("status", "confirmed")
-    .eq("kind", "field")
-    .not("animal_id", "is", null)
-    .order("taken_at", { ascending: false });
+  // 1. 已收藏動物的目擊（不限距離）
+  let collectedSightings: SightingRow[] = [];
+  if (myAnimalIds.size > 0) {
+    const { data } = await db
+      .from("sightings")
+      .select("id, animal_id, lat, lng, crop_path, taken_at")
+      .eq("status", "confirmed")
+      .eq("kind", "field")
+      .in("animal_id", [...myAnimalIds])
+      .order("taken_at", { ascending: false });
+    collectedSightings = (data ?? []) as SightingRow[];
+  }
 
-  const animalIds = [...new Set((sightings ?? []).map(s => s.animal_id as string))];
+  // 2. 15km 內未收藏動物的目擊（需要位置，SPEC §5.5.1 不顯示全台剪影）
+  let uncollectedSightings: SightingRow[] = [];
+  if (hasLocation) {
+    const { data } = await db
+      .from("sightings")
+      .select("id, animal_id, lat, lng, crop_path, taken_at")
+      .eq("status", "confirmed")
+      .eq("kind", "field")
+      .not("animal_id", "is", null)
+      .gte("lat", userLat - NEARBY_DEG)
+      .lte("lat", userLat + NEARBY_DEG)
+      .gte("lng", userLng - NEARBY_DEG)
+      .lte("lng", userLng + NEARBY_DEG)
+      .order("taken_at", { ascending: false });
+    uncollectedSightings = ((data ?? []) as SightingRow[]).filter(
+      s => s.animal_id && !myAnimalIds.has(s.animal_id)
+    );
+  }
+
+  const allSightings = [...collectedSightings, ...uncollectedSightings];
+
+  const animalIds = [...new Set(allSightings.map(s => s.animal_id as string))];
   const { data: animalRows } = animalIds.length
     ? await db.from("animals").select("id, species, name, status, is_protected").in("id", animalIds)
     : { data: [] };
   const animalMap = new Map((animalRows ?? []).map(a => [a.id, a]));
 
   // 每隻動物最多取 5 筆，用於計算活動中心與半徑
-  const sightingsByAnimal = new Map<string, typeof sightings extends (infer T)[] | null ? T[] : never>();
-  for (const s of sightings ?? []) {
+  const sightingsByAnimal = new Map<string, SightingRow[]>();
+  for (const s of allSightings) {
     if (!s.animal_id) continue;
     const arr = sightingsByAnimal.get(s.animal_id) ?? [];
     if (arr.length < 5) { arr.push(s); sightingsByAnimal.set(s.animal_id, arr); }
@@ -71,11 +127,9 @@ export async function GET() {
     if (animal.status === "provisional" && !collected) continue;
     const protected_ = animal.is_protected;
 
-    // 計算活動中心（平均座標）
     const rawLat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
     const rawLng = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
 
-    // 半徑 = 最遠目擊點距中心的距離，最小 150m
     const spread = pts.map(p => haversineMeters(rawLat, rawLng, p.lat, p.lng));
     const radius_m = Math.max(150, ...spread);
 
@@ -83,7 +137,6 @@ export async function GET() {
     const lat = protected_ ? Math.round(rawLat / 0.01) * 0.01 : collected ? rawLat : snapGrid(rawLat);
     const lng = protected_ ? Math.round(rawLng / 0.01) * 0.01 : collected ? rawLng : snapGrid(rawLng);
 
-    // 相片：用第一筆有 crop_path 的目擊
     let photo_url: string | null = null;
     if (collected) {
       const withPhoto = pts.find(p => p.crop_path);

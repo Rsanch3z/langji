@@ -3,10 +3,9 @@
 export const dynamic = "force-dynamic";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
-import { cachedFetch } from "@/lib/page-cache";
 
 type AnimalMarker = {
   animal_id: string;
@@ -100,15 +99,26 @@ export default function MapPage() {
   const [animals, setAnimals] = useState<AnimalMarker[]>([]);
   const [partners, setPartners] = useState<PartnerPin[]>([]);
   const [mapReady, setMapReady] = useState(false);
+  const fetchMapDataRef = useRef<((lat: number, lng: number) => void) | null>(null);
 
-  useEffect(() => {
-    cachedFetch<{ markers?: AnimalMarker[]; partners?: PartnerPin[]; error?: string }>("/api/map")
-      .then(d => {
+  const fetchMapData = useCallback((lat: number, lng: number) => {
+    fetch(`/api/map?lat=${lat}&lng=${lng}`)
+      .then(r => r.json())
+      .then((d: { markers?: AnimalMarker[]; partners?: PartnerPin[] }) => {
         setAnimals(d.markers ?? []);
         setPartners(d.partners ?? []);
       })
       .catch(() => {});
   }, []);
+
+  // 保持 ref 同步，讓 geolocate callback 可存取最新版本
+  useEffect(() => { fetchMapDataRef.current = fetchMapData; }, [fetchMapData]);
+
+  // 初始拉取：用 localStorage 快取位置（SPEC §5.5.1）
+  useEffect(() => {
+    const [lng, lat] = getInitialCenter();
+    fetchMapData(lat, lng);
+  }, [fetchMapData]);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
@@ -136,9 +146,13 @@ export default function MapPage() {
       map.addControl(geolocate, "bottom-right");
 
       geolocate.on("geolocate", (e: { coords: { longitude: number; latitude: number } }) => {
+        const newLat = e.coords.latitude;
+        const newLng = e.coords.longitude;
         try {
-          localStorage.setItem(LOC_STORAGE_KEY, JSON.stringify([e.coords.longitude, e.coords.latitude]));
+          localStorage.setItem(LOC_STORAGE_KEY, JSON.stringify([newLng, newLat]));
         } catch {}
+        // 位置更新後重新拉資料，確保 15km 範圍以實際位置為準
+        fetchMapDataRef.current?.(newLat, newLng);
       });
 
       map.on("load", () => {
