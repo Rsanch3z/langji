@@ -2,10 +2,11 @@
 
 export const dynamic = "force-dynamic";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import "maplibre-gl/dist/maplibre-gl.css";
 import { WarningCircle, PawPrint, CaretLeft, Check, SealCheck, ShieldCheck, X } from "@phosphor-icons/react";
 
 interface Animal {
@@ -32,6 +33,97 @@ interface Sighting {
   lng: number;
   crop_url: string | null;
   similarity: number | null;
+}
+
+function SightingMap({ sightings, species }: { sightings: Sighting[]; species: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const sorted = [...sightings].sort((a, b) => new Date(a.taken_at).getTime() - new Date(b.taken_at).getTime());
+  const lats = sorted.map(s => s.lat);
+  const lngs = sorted.map(s => s.lng);
+  const centerLat = lats.length ? lats.reduce((a, b) => a + b, 0) / lats.length : 25.04;
+  const centerLng = lngs.length ? lngs.reduce((a, b) => a + b, 0) / lngs.length : 121.51;
+  const distinctCount = new Set(sorted.map(s => `${s.lat.toFixed(4)},${s.lng.toFixed(4)}`)).size;
+
+  useEffect(() => {
+    if (!containerRef.current || sorted.length === 0) return;
+    let map: import("maplibre-gl").Map | null = null;
+
+    import("maplibre-gl").then(({ Map, setWorkerUrl }) => {
+      if (!containerRef.current) return;
+      setWorkerUrl("/maplibre-gl-worker.mjs");
+      map = new Map({
+        container: containerRef.current,
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        center: [centerLng, centerLat],
+        zoom: species === "cat" ? 15 : 13,
+        interactive: true,
+        attributionControl: false,
+      });
+
+      map.on("load", () => {
+        if (!map) return;
+
+        if (distinctCount >= 3) {
+          const pad = 0.0012;
+          const minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad;
+          const minLng = Math.min(...lngs) - pad, maxLng = Math.max(...lngs) + pad;
+          const box: [number, number][] = [[minLng, minLat], [maxLng, minLat], [maxLng, maxLat], [minLng, maxLat], [minLng, minLat]];
+          map.addSource("range", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [box] } } });
+          map.addLayer({ id: "range-fill", type: "fill", source: "range", paint: { "fill-color": "#2F5D50", "fill-opacity": 0.08 } });
+          map.addLayer({ id: "range-line", type: "line", source: "range", paint: { "line-color": "#2F5D50", "line-width": 1.5, "line-dasharray": [4, 2] } });
+        }
+
+        if (sorted.length >= 2) {
+          const coords = sorted.map(s => [s.lng, s.lat] as [number, number]);
+          map.addSource("traj", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } } });
+          map.addLayer({ id: "traj-line", type: "line", source: "traj", paint: { "line-color": "#2F5D50", "line-width": 2, "line-dasharray": [3, 2] } });
+        }
+
+        const features = sorted.map((s, i) => ({
+          type: "Feature" as const,
+          properties: { latest: i === sorted.length - 1 ? 1 : 0 },
+          geometry: { type: "Point" as const, coordinates: [s.lng, s.lat] },
+        }));
+        map.addSource("dots", { type: "geojson", data: { type: "FeatureCollection", features } });
+        map.addLayer({ id: "dots-circle", type: "circle", source: "dots", paint: {
+          "circle-radius": 7,
+          "circle-color": ["case", ["==", ["get", "latest"], 1], "#2F5D50", "#F4EFE6"] as unknown as string,
+          "circle-stroke-color": "#2F5D50",
+          "circle-stroke-width": 2,
+        }});
+
+        if (sorted.length > 1) {
+          map.fitBounds(
+            [[Math.min(...lngs) - 0.005, Math.min(...lats) - 0.004], [Math.max(...lngs) + 0.005, Math.max(...lats) + 0.004]],
+            { padding: 32, maxZoom: 16, animate: false }
+          );
+        }
+      });
+    });
+
+    return () => { map?.remove(); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sightings.length, centerLat, centerLng, species, distinctCount]);
+
+  if (sorted.length === 0) return null;
+
+  const latest = sorted[sorted.length - 1];
+  return (
+    <div style={{ borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", overflow: "hidden", marginBottom: 24 }}>
+      <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+          完整軌跡
+          <span style={{ marginLeft: 8, fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)", fontWeight: 400 }}>
+            {sightings.length} 個目擊點
+          </span>
+        </h2>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-soft)" }}>
+          最後目擊 {new Date(latest.taken_at).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
+        </span>
+      </div>
+      <div ref={containerRef} style={{ width: "100%", height: 280 }} />
+    </div>
+  );
 }
 
 const NEUTER_OPTIONS = [
@@ -667,6 +759,11 @@ export default function OrgAnimalDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Trajectory map */}
+      {sightings.length > 0 && (
+        <SightingMap sightings={sightings} species={animal.species} />
+      )}
 
       {/* Sighting timeline */}
       <div style={{
