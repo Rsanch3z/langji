@@ -1,7 +1,7 @@
 import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 
-const ACTIVE_STATUSES = ["planned", "set", "captured", "in_clinic", "post_op"];
+const ACTIVE_STATUSES = ["planned", "set", "trapped", "at_vet", "neutered", "already_neutered", "chip_found", "vet_declined"];
 
 export async function GET() {
   const auth = await createServerSupabase();
