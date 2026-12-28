@@ -10,39 +10,69 @@ import { CaretLeft, UploadSimple, CheckCircle, Warning, ArrowRight } from "@phos
 type SystemField = "species" | "name" | "ear_notch" | "sex" | "coat_color" | "neuter_status" | "microchip" | "marks" | "(略過)";
 
 const FIELD_ALIASES: Record<SystemField, string[]> = {
-  species:        ["種類","物種","貓狗","cat_dog","type","動物種類","犬貓","animal_type","species"],
-  name:           ["名字","名稱","暱稱","動物名","姓名","animal_name","nickname","name"],
-  ear_notch:      ["耳剪","耳缺","耳朵剪","tnr標記","耳剪標記","ear_cut","ear_tip","ear_notch","耳標"],
-  sex:            ["性別","公母","gender","sex"],
-  coat_color:     ["毛色","顏色","毛的顏色","外觀","color","fur_color","coat_color","coat","毛"],
-  neuter_status:  ["絕育狀態","絕育","是否絕育","neutered","neuter","結紮","neuter_status","絕育情況"],
-  microchip:      ["晶片","晶片號碼","晶片號","chip","microchip_number","chip_number","microchip"],
-  marks:          ["特徵","備註","備注","其他","notes","remarks","description","描述","marks","特殊標記"],
-  "(略過)":       [],
+  // 政府開放資料欄位名：animal_kind / animal_Variety 也對應到 species
+  species:       ["種類","物種","貓狗","cat_dog","type","動物種類","犬貓","animal_type","species",
+                  "animal_kind","animalkind","種","類別","動物類別"],
+  name:          ["名字","名稱","暱稱","動物名","姓名","animal_name","nickname","name",
+                  "animal_title","animaltitle","稱呼"],
+  ear_notch:     ["耳剪","耳缺","耳朵剪","tnr標記","耳剪標記","ear_cut","ear_tip","ear_notch","耳標",
+                  "tnr","剪耳","剪耳狀態"],
+  sex:           ["性別","公母","gender","sex","animal_sex","animalsex","性"],
+  coat_color:    ["毛色","顏色","毛的顏色","外觀","color","fur_color","coat_color","coat","毛",
+                  "animal_colour","animalcolour","體色","花色"],
+  neuter_status: ["絕育狀態","絕育","是否絕育","neutered","neuter","結紮","neuter_status","絕育情況",
+                  "animal_sterilization","animalsterilization","是否結紮","結紮狀態","去勢"],
+  microchip:     ["晶片","晶片號碼","晶片號","chip","microchip_number","chip_number","microchip",
+                  "晶片植入","晶片編號","chip_id","頸牌號碼"],
+  marks:         ["特徵","備註","備注","其他","notes","remarks","description","描述","marks","特殊標記",
+                  "animal_remark","animalremark","其他說明","體型備註","品種","animal_variety","動物品種"],
+  "(略過)":      [],
 };
 
 const VALUE_MAP: Record<string, Record<string, string>> = {
   species: {
-    貓:"cat", cat:"cat", 貓咪:"cat", 喵:"cat",
-    狗:"dog", dog:"dog", 狗狗:"dog", 汪:"dog",
+    // 中文
+    貓:"cat", 貓咪:"cat", 喵:"cat", 貓貓:"cat",
+    狗:"dog", 狗狗:"dog", 汪:"dog", 犬:"dog", 犬隻:"dog",
+    // 政府資料格式
+    cat:"cat", dog:"dog",
   },
   ear_notch: {
-    左耳剪:"left", 左剪:"left", 左耳缺:"left", left:"left", l:"left", 左:"left",
-    右耳剪:"right", 右剪:"right", 右耳缺:"right", right:"right", r:"right", 右:"right",
-    無:"none", 沒有:"none", none:"none", no:"none", 無耳剪:"none", 無剪:"none",
-    不確定:"unclear", 不明:"unclear", unclear:"unclear", unknown:"unclear", 不清楚:"unclear", 未知:"unclear",
+    // 中文自然語言
+    左耳剪:"left", 左剪:"left", 左耳缺:"left", 左耳:"left", 左:"left",
+    右耳剪:"right", 右剪:"right", 右耳缺:"right", 右耳:"right", 右:"right",
+    無:"none", 沒有:"none", 無耳剪:"none", 無剪:"none", 未剪:"none",
+    不確定:"unclear", 不明:"unclear", 不清楚:"unclear", 未知:"unclear", 看不清楚:"unclear",
+    // 英文
+    left:"left", l:"left", right:"right", r:"right",
+    none:"none", no:"none", unclear:"unclear", unknown:"unclear",
   },
   neuter_status: {
+    // 政府格式 T/F/N = 是/否/未輸入
+    t:"confirmed_neutered", f:"confirmed_intact", n:"unknown",
+    // 中文
     已絕育:"confirmed_neutered", 絕育:"confirmed_neutered", 已結紮:"confirmed_neutered",
-    confirmed_neutered:"confirmed_neutered", neutered:"confirmed_neutered", yes:"confirmed_neutered", 是:"confirmed_neutered", "true":"confirmed_neutered",
-    未絕育:"confirmed_intact", 確認未絕育:"confirmed_intact", confirmed_intact:"confirmed_intact", intact:"confirmed_intact", no:"confirmed_intact", 否:"confirmed_intact",
-    可能未絕育:"possibly_intact", 疑似未絕育:"possibly_intact", possibly_intact:"possibly_intact", possibly:"possibly_intact", 疑似:"possibly_intact",
-    不明:"unknown", 不知道:"unknown", unknown:"unknown", 不確定:"unknown",
+    結紮:"confirmed_neutered", 去勢:"confirmed_neutered", 是:"confirmed_neutered",
+    未絕育:"confirmed_intact", 未結紮:"confirmed_intact", 否:"confirmed_intact",
+    可能未絕育:"possibly_intact", 疑似未絕育:"possibly_intact", 疑似:"possibly_intact",
+    不明:"unknown", 不知道:"unknown", 不確定:"unknown", 未輸入:"unknown",
+    // 英文
+    confirmed_neutered:"confirmed_neutered", neutered:"confirmed_neutered",
+    yes:"confirmed_neutered", "true":"confirmed_neutered", "1":"confirmed_neutered",
+    confirmed_intact:"confirmed_intact", intact:"confirmed_intact",
+    no:"confirmed_intact", "false":"confirmed_intact", "0":"confirmed_intact",
+    possibly_intact:"possibly_intact", possibly:"possibly_intact",
+    unknown:"unknown",
   },
   sex: {
-    公:"male", 雄:"male", male:"male", 公的:"male", m:"male",
-    母:"female", 雌:"female", female:"female", 母的:"female", f:"female",
-    不明:"unknown", 未知:"unknown", unknown:"unknown", 不確定:"unknown",
+    // 政府格式 M/F
+    m:"male", f:"female",
+    // 中文
+    公:"male", 雄:"male", 公的:"male", 公貓:"male", 公狗:"male",
+    母:"female", 雌:"female", 母的:"female", 母貓:"female", 母狗:"female",
+    不明:"unknown", 未知:"unknown", 不確定:"unknown", 不詳:"unknown",
+    // 英文
+    male:"male", female:"female", unknown:"unknown",
   },
 };
 
@@ -130,7 +160,7 @@ export default function OrgAiImportPage() {
     const outHeader = ["species","name","ear_notch","sex","coat_color","neuter_status","microchip","marks"];
     const outRows = rows.slice(1).map(row => {
       const obj: Record<string, string> = {};
-      header.forEach((h, i) => {
+      header.forEach((_h, i) => {
         const field = mapping[i];
         if (field && field !== "(略過)") {
           obj[field] = normalizeValue(field, row[i] ?? "");
