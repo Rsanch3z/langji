@@ -72,16 +72,23 @@ const NEXT_ACTION: Record<string, { label: string; to: TaskStatus }> = {
   planned: { label: "記錄放籠位置", to: "set" },
   set: { label: "回報誘捕成功", to: "trapped" },
   trapped: { label: "回報已送醫", to: "at_vet" },
-  at_vet: { label: "上傳絕育結果", to: "neutered" },
+  // at_vet 由 AtVetForm 處理，不放在這裡
   neutered: { label: "回報已放回", to: "released" },
   already_neutered: { label: "回報已放回", to: "released" },
   chip_found: { label: "回報已放回", to: "released" },
 };
 
+// P8b: 將特殊狀態對應到進度軸上的位置
+function normalizeForAxis(s: TaskStatus): TaskStatus {
+  if (s === "already_neutered" || s === "chip_found" || s === "vet_declined") return "neutered";
+  return s;
+}
+
 function getStepState(step: TaskStatus, current: TaskStatus): "done" | "current" | "future" | "na" {
   const orderedSteps: TaskStatus[] = ["planned", "set", "trapped", "at_vet", "neutered", "released"];
+  const normalizedCurrent = normalizeForAxis(current);
   const stepIdx = orderedSteps.indexOf(step);
-  const currIdx = orderedSteps.indexOf(current);
+  const currIdx = orderedSteps.indexOf(normalizedCurrent);
 
   if (current === "cancelled") return "na";
   if (stepIdx < 0) return "na";
@@ -100,6 +107,12 @@ export default function TrapTaskPage() {
   const [loading, setLoading] = useState(true);
   const [advancing, setAdvancing] = useState(false);
   const [advError, setAdvError] = useState<string | null>(null);
+  // P8: at_vet 多重結果選擇
+  const [atVetOutcome, setAtVetOutcome] = useState<"neutered" | "already_neutered" | "chip_found" | "vet_declined" | null>(null);
+  const [atVetClinicId, setAtVetClinicId] = useState("");
+  const [atVetReceiptPath, setAtVetReceiptPath] = useState("");
+  const [atVetPostopPath, setAtVetPostopPath] = useState("");
+  const [clinics, setClinics] = useState<{ id: string; name: string }[]>([]);
 
   const loadTask = useCallback(async () => {
     try {
@@ -116,7 +129,15 @@ export default function TrapTaskPage() {
 
   useEffect(() => { loadTask(); }, [loadTask]);
 
-  async function advance(to: TaskStatus) {
+  // 進入 at_vet 時載入醫院清單
+  useEffect(() => {
+    if (task?.status !== "at_vet") return;
+    fetch("/api/trap/clinics").then(r => r.json()).then((d: { clinics: { id: string; name: string }[] }) => {
+      setClinics(d.clinics ?? []);
+    }).catch(() => {});
+  }, [task?.status]);
+
+  async function advance(to: TaskStatus, extra?: Record<string, unknown>) {
     if (advancing) return;
     setAdvancing(true);
     setAdvError(null);
@@ -124,7 +145,7 @@ export default function TrapTaskPage() {
       const res = await fetch(`/api/trap/tasks/${id}/advance`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to_status: to }),
+        body: JSON.stringify({ to_status: to, ...extra }),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
@@ -135,6 +156,26 @@ export default function TrapTaskPage() {
       setAdvError(e instanceof Error ? e.message : "發生錯誤");
     } finally {
       setAdvancing(false);
+    }
+  }
+
+  async function advanceAtVet() {
+    if (!atVetOutcome) return;
+    const extra: Record<string, unknown> = {
+      chip_result: atVetOutcome === "chip_found" ? "found" : "none",
+      vet_outcome: atVetOutcome === "vet_declined" ? "declined" : atVetOutcome,
+    };
+    if (atVetOutcome === "neutered") {
+      extra.receipt_path = atVetReceiptPath;
+      extra.postop_path = atVetPostopPath;
+      extra.clinic_id = atVetClinicId;
+    }
+    await advance(atVetOutcome, extra);
+    if (!advError) {
+      setAtVetOutcome(null);
+      setAtVetClinicId("");
+      setAtVetReceiptPath("");
+      setAtVetPostopPath("");
     }
   }
 
@@ -304,8 +345,51 @@ export default function TrapTaskPage() {
           <p style={{ color: "var(--persimmon)", fontSize: 12, fontFamily: "var(--font-mono)", marginBottom: 12 }}>{advError}</p>
         )}
 
-        {/* 下一步操作 */}
-        {!isTerminal && nextAction && (
+        {/* P8: at_vet 多重結果表單 */}
+        {!isTerminal && task.status === "at_vet" && (
+          <div style={{ marginBottom: 12 }}>
+            <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 10 }}>獸醫診療結果</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+              {([
+                ["neutered", "完成絕育手術"],
+                ["already_neutered", "已確認原本即絕育"],
+                ["chip_found", "發現晶片（走失寵物）"],
+                ["vet_declined", "獸醫拒絕手術"],
+              ] as [typeof atVetOutcome, string][]).map(([outcome, label]) => (
+                <button key={outcome!}
+                  onClick={() => setAtVetOutcome(outcome)}
+                  style={{ width: "100%", padding: "12px 16px", borderRadius: 12, border: `2px solid ${atVetOutcome === outcome ? "var(--persimmon)" : "var(--line)"}`, cursor: "pointer", backgroundColor: atVetOutcome === outcome ? "var(--persimmon-tint)" : "var(--paper-raised)", color: "var(--ink)", fontFamily: "var(--font-heading)", fontSize: 14, textAlign: "left" }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {atVetOutcome === "neutered" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12, padding: "12px 14px", borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)" }}>
+                <p style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>需上傳收據照片、術後照片，並選擇醫院</p>
+                <input placeholder="收據照片路徑（如 uploads/receipt.jpg）" value={atVetReceiptPath} onChange={e => setAtVetReceiptPath(e.target.value)}
+                  style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--line)", fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink)", backgroundColor: "var(--paper)" }} />
+                <input placeholder="術後照片路徑（如 uploads/postop.jpg）" value={atVetPostopPath} onChange={e => setAtVetPostopPath(e.target.value)}
+                  style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--line)", fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink)", backgroundColor: "var(--paper)" }} />
+                <select value={atVetClinicId} onChange={e => setAtVetClinicId(e.target.value)}
+                  style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid var(--line)", fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink)", backgroundColor: "var(--paper)" }}>
+                  <option value="">請選擇動物醫院</option>
+                  {clinics.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            )}
+
+            <button
+              onClick={advanceAtVet}
+              disabled={advancing || !atVetOutcome}
+              style={{ width: "100%", padding: "14px 0", borderRadius: 12, border: "none", cursor: (advancing || !atVetOutcome) ? "not-allowed" : "pointer", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontFamily: "var(--font-heading)", fontSize: 16, marginBottom: 4, opacity: (advancing || !atVetOutcome) ? 0.5 : 1 }}>
+              {advancing ? "處理中…" : "確認回報"}
+            </button>
+          </div>
+        )}
+
+        {/* 下一步操作（非 at_vet） */}
+        {!isTerminal && nextAction && task.status !== "at_vet" && (
           <button
             onClick={() => advance(nextAction.to)}
             disabled={advancing}

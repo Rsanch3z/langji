@@ -12,10 +12,9 @@ const TRANSITIONS: Record<string, string[]> = {
   vet_declined: ["released", "cancelled"],
 };
 
-// States that require chip_result to be set before transitioning away from at_vet
 const AT_VET_OUTCOMES = ["neutered", "already_neutered", "chip_found", "vet_declined"];
-// States that require verification to be set to pending (§5.8)
-const PENDING_VERIFY_TARGETS = ["neutered", "already_neutered", "chip_found"];
+// P1: 只有自行回報絕育才需驗證；chip_found/already_neutered 直接 verified（§5.9）
+const PENDING_VERIFY_TARGETS = ["neutered"];
 
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
@@ -53,6 +52,7 @@ export async function POST(
     photo_path?: string;
     chip_result?: "none" | "found";
     vet_outcome?: "neutered" | "already_neutered" | "declined" | "chip_found";
+    clinic_id?: string;
     clinic_name?: string;
     receipt_path?: string;
     postop_path?: string;
@@ -77,13 +77,25 @@ export async function POST(
     }
   }
 
-  // §5.8 §4: 上傳絕育結果需要收據與術後照片
+  // §5.8 §4: 上傳絕育結果需要收據、術後照片與醫院（P4）
   if (body.to_status === "neutered") {
     if (!body.receipt_path) {
       return NextResponse.json({ error: "請上傳醫院收據照片" }, { status: 400 });
     }
     if (!body.postop_path) {
       return NextResponse.json({ error: "請上傳術後照片" }, { status: 400 });
+    }
+    if (!body.clinic_id) {
+      return NextResponse.json({ error: "請選擇動物醫院" }, { status: 400 });
+    }
+    // S4: 驗證路徑屬於當前使用者（防止引用他人收據）
+    const ownPrefix = `${user.id}/`;
+    const isDemo = body.receipt_path.startsWith("demo/");
+    if (!isDemo && !body.receipt_path.startsWith(ownPrefix)) {
+      return NextResponse.json({ error: "收據路徑無效" }, { status: 400 });
+    }
+    if (!isDemo && !body.postop_path.startsWith(ownPrefix)) {
+      return NextResponse.json({ error: "術後照片路徑無效" }, { status: 400 });
     }
   }
 
@@ -116,17 +128,16 @@ export async function POST(
   if (body.vet_outcome) updates.vet_outcome = body.vet_outcome;
   if (body.receipt_path) updates.receipt_path = body.receipt_path;
   if (body.postop_path) updates.postop_path = body.postop_path;
+  if (body.clinic_id) updates.clinic_id = body.clinic_id;
   if (body.clinic_name) updates.vet_note = body.clinic_name;
 
-  // §5.8: 自行回報的絕育結果先設為待驗證
+  // §5.8: 自行回報絕育 → 待驗證；chip_found/already_neutered → 直接 verified（P1）
   if (PENDING_VERIFY_TARGETS.includes(body.to_status)) {
     updates.verification = "pending";
-    // Map to_status → vet_outcome if not explicitly provided
-    if (!body.vet_outcome) {
-      if (body.to_status === "neutered") updates.vet_outcome = "neutered";
-      else if (body.to_status === "already_neutered") updates.vet_outcome = "already_neutered";
-      else if (body.to_status === "chip_found") updates.vet_outcome = "chip_found";
-    }
+    if (!body.vet_outcome) updates.vet_outcome = "neutered";
+  } else if (body.to_status === "already_neutered" || body.to_status === "chip_found") {
+    updates.verification = "verified";
+    if (!body.vet_outcome) updates.vet_outcome = body.to_status;
   }
 
   await db.from("trap_tasks").update(updates).eq("id", id);

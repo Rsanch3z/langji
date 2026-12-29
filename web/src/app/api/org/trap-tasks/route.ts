@@ -6,8 +6,9 @@ const ACTIVE_STATUSES = ["planned", "set", "trapped", "at_vet", "neutered", "alr
 const PENDING_VERIFY_STATUSES = ["released"];
 
 async function checkOrgRole(user: { id: string }, db: ReturnType<typeof createServiceSupabase>) {
-  const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).single();
-  return profile && ["org", "admin"].includes(profile.role);
+  const { data: profile } = await db.from("profiles").select("role, org_id").eq("id", user.id).single();
+  if (!profile || !["org", "admin"].includes(profile.role)) return null;
+  return profile as { role: string; org_id: string | null };
 }
 
 export async function GET() {
@@ -16,19 +17,29 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const db = createServiceSupabase();
-  if (!await checkOrgRole(user, db)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const profile = await checkOrgRole(user, db);
+  if (!profile) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  // S2: 依機構隔離任務資料，admin 可看全部
+  let activeQuery = db.from("trap_tasks")
+    .select("id, animal_id, trapper_id, status, verification, vet_outcome, set_at, last_check_at, created_at")
+    .in("status", ACTIVE_STATUSES)
+    .order("created_at", { ascending: false });
+  let pendingQuery = db.from("trap_tasks")
+    .select("id, animal_id, trapper_id, status, verification, vet_outcome, set_at, last_check_at, created_at")
+    .in("status", PENDING_VERIFY_STATUSES)
+    .eq("verification", "pending")
+    .not("vet_outcome", "is", null)
+    .order("created_at", { ascending: false });
+
+  if (profile.role === "org" && profile.org_id) {
+    activeQuery = activeQuery.eq("org_id", profile.org_id);
+    pendingQuery = pendingQuery.eq("org_id", profile.org_id);
+  }
 
   const [{ data: activeTasks }, { data: pendingTasks }] = await Promise.all([
-    db.from("trap_tasks")
-      .select("id, animal_id, trapper_id, status, verification, vet_outcome, set_at, last_check_at, created_at")
-      .in("status", ACTIVE_STATUSES)
-      .order("created_at", { ascending: false }),
-    db.from("trap_tasks")
-      .select("id, animal_id, trapper_id, status, verification, vet_outcome, set_at, last_check_at, created_at")
-      .in("status", PENDING_VERIFY_STATUSES)
-      .eq("verification", "pending")
-      .not("vet_outcome", "is", null)
-      .order("created_at", { ascending: false }),
+    activeQuery,
+    pendingQuery,
   ]);
 
   const tasks = [...(activeTasks ?? []), ...(pendingTasks ?? [])];
@@ -72,7 +83,8 @@ export async function PATCH(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const db = createServiceSupabase();
-  if (!await checkOrgRole(user, db)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const profile = await checkOrgRole(user, db);
+  if (!profile) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await request.json() as { task_id: string; action: "verify" | "reject" };
   if (!body.task_id || !["verify", "reject"].includes(body.action)) {
@@ -81,11 +93,15 @@ export async function PATCH(request: NextRequest) {
 
   const { data: task } = await db
     .from("trap_tasks")
-    .select("id, animal_id, trapper_id, vet_outcome, verification, status, chip_result, chip_number, postop_path")
+    .select("id, animal_id, trapper_id, vet_outcome, verification, status, chip_result, chip_number, postop_path, set_lat, set_lng, org_id")
     .eq("id", body.task_id)
     .maybeSingle();
 
   if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+  // S2: 確認任務屬於同一機構
+  if (profile.role === "org" && profile.org_id && task.org_id !== profile.org_id) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   if (task.verification !== "pending") return NextResponse.json({ error: "Already verified" }, { status: 409 });
 
   const newVerification = body.action === "verify" ? "verified" : "rejected";
@@ -108,14 +124,20 @@ export async function PATCH(request: NextRequest) {
     }
 
     // 術後照片新增 clinical 目擊（SPEC §5.8）
-    if (task.postop_path) {
+    if (task.postop_path && task.animal_id) {
+      // P2+P3: 取得動物種類，補齊 NOT NULL 欄位
+      const { data: animal } = await db.from("animals").select("species").eq("id", task.animal_id).maybeSingle();
       await db.from("sightings").insert({
         animal_id: task.animal_id,
         user_id: task.trapper_id,
-        species: "cat",
+        species: (animal?.species ?? "cat") as "cat" | "dog",
         status: "confirmed",
         kind: "clinical",
         photo_path: task.postop_path,
+        crop_path: task.postop_path,
+        lat: task.set_lat ?? 0,
+        lng: task.set_lng ?? 0,
+        location_source: "gps",
         taken_at: new Date().toISOString(),
         is_demo: false,
       });

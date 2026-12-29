@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Package, Stethoscope } from "@phosphor-icons/react";
+import { Package, Stethoscope, WarningCircle, HourglassMedium, ArrowCounterClockwise } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
 
 interface TrapTask {
@@ -45,17 +45,42 @@ const STATUS_COLOR: Record<string, string> = {
   vet_declined: "var(--persimmon)",
 };
 
+type LoadState = "loading" | "ai_paused" | "error" | "ok";
+
 export default function TrapPage() {
   const router = useRouter();
   const [trapStatus, setTrapStatus] = useState<TrapStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<LoadState>("loading");
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
+    let cancelled = false;
     fetch("/api/trap/status")
-      .then(r => { if (r.status === 401) { router.replace("/login"); return null; } return r.json(); })
-      .then(d => { if (d) setTrapStatus(d as TrapStatus); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then(r => {
+        if (r.status === 401) { router.replace("/login"); return null; }
+        if (r.status === 503) { if (!cancelled) setState("ai_paused"); return null; }
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then(d => { if (!cancelled && d) { setTrapStatus(d as TrapStatus); setState("ok"); } })
+      .catch((e: Error) => { if (!cancelled) { setErrorMsg(e.message); setState("error"); } });
+    return () => { cancelled = true; };
   }, [router]);
+
+  function load() {
+    setState("loading");
+    fetch("/api/trap/status")
+      .then(r => {
+        if (r.status === 401) { router.replace("/login"); return null; }
+        if (r.status === 503) { setState("ai_paused"); return null; }
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then(d => { if (d) { setTrapStatus(d as TrapStatus); setState("ok"); } })
+      .catch((e: Error) => { setErrorMsg(e.message); setState("error"); });
+  }
+
+  const loading = state === "loading";
 
   return (
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)", maxWidth: 390, margin: "0 auto" }}>
@@ -76,11 +101,31 @@ export default function TrapPage() {
       </div>
 
       <div style={{ flex: 1, overflowY: "auto" }}>
-        {loading ? (
-          <div style={{ padding: 32, textAlign: "center" }}>
-            <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-mono)" }}>載入中…</p>
+        {/* U3: 骨架 */}
+        {loading && (
+          <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+            {[0, 1, 2].map(i => <div key={i} style={{ height: 64, borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", opacity: 0.5 }} />)}
           </div>
-        ) : !trapStatus?.registered ? (
+        )}
+        {/* U2: AI 暫停 */}
+        {state === "ai_paused" && (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px", textAlign: "center" }}>
+            <HourglassMedium size={40} color="var(--ochre)" weight="regular" />
+            <p style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)" }}>AI 服務暫停中</p>
+            <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-soft)" }}>稍後再試</p>
+          </div>
+        )}
+        {/* U1: 錯誤 */}
+        {state === "error" && (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px", textAlign: "center" }}>
+            <WarningCircle size={40} color="var(--persimmon)" weight="regular" />
+            <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-soft)" }}>{errorMsg || "發生錯誤"}</p>
+            <button onClick={load} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "transparent", color: "var(--ink)", fontFamily: "var(--font-body)", fontSize: 14, cursor: "pointer" }}>
+              <ArrowCounterClockwise size={20} /> 再試一次
+            </button>
+          </div>
+        )}
+        {!loading && state === "ok" && !trapStatus?.registered ? (
           /* 未登記 */
           <div style={{ padding: 24 }}>
             <div style={{ padding: 20, borderRadius: 14, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", marginBottom: 16 }}>
@@ -96,7 +141,7 @@ export default function TrapPage() {
             </div>
             <QuickLinks />
           </div>
-        ) : (
+        ) : !loading && state === "ok" ? (
           /* 已登記 */
           <div style={{ padding: 16 }}>
             {/* 進行中任務 */}
@@ -104,11 +149,11 @@ export default function TrapPage() {
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                 <h2 style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--ink)" }}>我的任務</h2>
                 <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-soft)" }}>
-                  {trapStatus.active_tasks.length} 個進行中
+                  {trapStatus?.active_tasks.length ?? 0} 個進行中
                 </span>
               </div>
 
-              {trapStatus.active_tasks.length === 0 ? (
+              {(trapStatus?.active_tasks.length ?? 0) === 0 ? (
                 <div style={{ padding: "24px 16px", borderRadius: 12, border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", textAlign: "center" }}>
                   <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-soft)", marginBottom: 12 }}>目前沒有進行中的任務</p>
                   <Link href="/trap/new"
@@ -118,7 +163,7 @@ export default function TrapPage() {
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {trapStatus.active_tasks.map(task => {
+                  {(trapStatus?.active_tasks ?? []).map(task => {
                     const color = STATUS_COLOR[task.status] ?? "var(--ink-soft)";
                     return (
                       <Link key={task.id} href={`/trap/tasks/${task.id}`}
@@ -141,7 +186,7 @@ export default function TrapPage() {
 
             <QuickLinks />
           </div>
-        )}
+        ) : null}
       </div>
 
       <BottomNav />

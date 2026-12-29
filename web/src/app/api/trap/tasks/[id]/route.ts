@@ -45,5 +45,17 @@ export async function GET(
     animal = a ?? null;
   }
 
-  return NextResponse.json({ task, animal, events: eventsWithUrls });
+  // S3: receipt_path / postop_path 轉簽名 URL，不回傳原始路徑
+  const { receipt_path, postop_path, ...taskRest } = task;
+  const [receiptSigned, postopSigned] = await Promise.all([
+    receipt_path ? db.storage.from("photos").createSignedUrl(receipt_path, 3600) : { data: null },
+    postop_path ? db.storage.from("photos").createSignedUrl(postop_path, 3600) : { data: null },
+  ]);
+  const taskWithUrls = {
+    ...taskRest,
+    receipt_url: receiptSigned.data?.signedUrl ?? null,
+    postop_url: postopSigned.data?.signedUrl ?? null,
+  };
+
+  return NextResponse.json({ task: taskWithUrls, animal, events: eventsWithUrls });
 }

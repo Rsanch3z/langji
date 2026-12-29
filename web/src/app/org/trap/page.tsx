@@ -44,10 +44,22 @@ const STATUS_COLOR: Record<string, string> = {
   released: "var(--ink-soft)",
 };
 
+// U5: 使用設計 token 的 tint 變數，避免 var() + hex 拼接
+const STATUS_BG: Record<string, string> = {
+  set: "var(--ochre-tint)",
+  trapped: "var(--moss-tint)",
+  at_vet: "var(--persimmon-tint)",
+  neutered: "var(--moss-tint)",
+  already_neutered: "var(--moss-tint)",
+  chip_found: "var(--ochre-tint)",
+  vet_declined: "var(--persimmon-tint)",
+};
+
 function StatusBadge({ status }: { status: string }) {
   const color = STATUS_COLOR[status] ?? "var(--ink-soft)";
+  const bg = STATUS_BG[status] ?? "var(--paper-raised)";
   return (
-    <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 999, fontSize: 12, fontFamily: "var(--font-mono)", backgroundColor: color + "22", color, border: `1px solid ${color}44` }}>
+    <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 999, fontSize: 12, fontFamily: "var(--font-mono)", backgroundColor: bg, color, border: `1px solid ${color}` }}>
       {STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -113,7 +125,7 @@ export default function OrgTrapPage() {
 
       {error ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 0", textAlign: "center" }}>
-          <WarningCircle size={40} color="var(--persimmon)" weight="duotone" />
+          <WarningCircle size={40} color="var(--persimmon)" weight="regular" />
           <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>{error}</p>
         </div>
       ) : loading ? (
@@ -130,7 +142,7 @@ export default function OrgTrapPage() {
 
           {activeTasks.length === 0 ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "48px 0", textAlign: "center" }}>
-              <Package size={40} color="var(--ink-soft)" weight="duotone" />
+              <Package size={40} color="var(--ink-soft)" weight="regular" />
               <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-soft)" }}>目前沒有進行中的誘捕任務</p>
             </div>
           ) : (
@@ -145,7 +157,7 @@ export default function OrgTrapPage() {
                 <div key={task.task_id} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 110px 130px 1fr", padding: "12px 16px", borderBottom: "1px solid var(--line)", alignItems: "center" }}>
                   <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink)" }}>
                     {task.animal_name ?? "未命名"}
-                    {task.is_overdue && <WarningCircle size={14} color="var(--ochre)" weight="fill" style={{ marginLeft: 4 }} />}
+                    {task.is_overdue && <WarningCircle size={20} color="var(--ochre)" weight="fill" style={{ marginLeft: 4 }} />}
                   </span>
                   <span style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)" }}>{task.trapper_nickname ?? "—"}</span>
                   <StatusBadge status={task.status} />
@@ -157,7 +169,7 @@ export default function OrgTrapPage() {
                           disabled={verifying === task.task_id}
                           onClick={() => handleVerify(task.task_id, "verify")}
                           style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 8, border: "none", backgroundColor: "var(--moss)", color: "var(--paper)", fontSize: 12, fontFamily: "var(--font-heading)", cursor: "pointer", opacity: verifying === task.task_id ? 0.5 : 1 }}>
-                          <SealCheck size={13} weight="fill" /> 驗證
+                          <SealCheck size={20} weight="fill" /> 驗證
                         </button>
                         <button
                           disabled={verifying === task.task_id}

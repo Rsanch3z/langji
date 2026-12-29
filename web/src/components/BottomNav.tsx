@@ -25,7 +25,7 @@ export default function BottomNav() {
     return (
       <Link key={label} href={href} prefetch style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 44, minHeight: 44, textDecoration: "none", padding: "4px 8px" }} aria-label={label}>
         <Icon size={22} color={color} weight={active ? "fill" : "regular"} />
-        <span style={{ fontSize: 11, fontFamily: "var(--font-body)", color }}>{label}</span>
+        <span style={{ fontSize: 12, fontFamily: "var(--font-body)", color }}>{label}</span>
       </Link>
     );
   };
@@ -51,7 +51,7 @@ export default function BottomNav() {
           aria-label="拍下來">
           <Camera size={26} color="var(--paper)" weight="bold" />
         </Link>
-        <span style={{ fontSize: 11, color: "var(--persimmon)", fontFamily: "var(--font-body)", marginTop: 4 }}>拍照</span>
+        <span style={{ fontSize: 12, color: "var(--persimmon)", fontFamily: "var(--font-body)", marginTop: 4 }}>拍照</span>
       </div>
 
       {right.map(({ label, icon, href }) => navBtn(href, label, icon))}
