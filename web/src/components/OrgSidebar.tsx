@@ -10,7 +10,7 @@ import {
   Package,
   Stethoscope,
   UsersThree,
-  Flag,
+  CaretLeft,
   WarningCircle,
   SlidersHorizontal,
 } from "@phosphor-icons/react";
@@ -198,7 +198,7 @@ export default function OrgSidebar() {
             color: "var(--ink-soft)",
           }}
         >
-          <Flag size={16} color="var(--ink-soft)" />
+          <CaretLeft size={16} color="var(--ink-soft)" />
           玩家介面
         </Link>
       </div>
