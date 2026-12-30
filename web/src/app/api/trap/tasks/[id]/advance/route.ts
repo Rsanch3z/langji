@@ -1,4 +1,5 @@
 import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-server";
+import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 const TRANSITIONS: Record<string, string[]> = {
@@ -97,6 +98,27 @@ export async function POST(
     if (!isDemo && !body.postop_path.startsWith(ownPrefix)) {
       return NextResponse.json({ error: "術後照片路徑無效" }, { status: 400 });
     }
+    // 安全測試 §8: 同一張收據不能用兩次（內容 hash，防止重新上傳換檔名）
+    if (!isDemo) {
+      const { data: signedData } = await db.storage.from("photos").createSignedUrl(body.receipt_path, 60);
+      if (signedData?.signedUrl) {
+        const fileRes = await fetch(signedData.signedUrl).catch(() => null);
+        if (fileRes?.ok) {
+          const fileBytes = Buffer.from(await fileRes.arrayBuffer());
+          const hash = createHash("sha256").update(fileBytes).digest("hex");
+          const { count: hashUsed } = await db
+            .from("trap_tasks")
+            .select("id", { count: "exact", head: true })
+            .eq("receipt_hash", hash)
+            .neq("id", id);
+          if ((hashUsed ?? 0) > 0) {
+            return NextResponse.json({ error: "此收據已用於其他誘捕任務" }, { status: 409 });
+          }
+          // 存入 hash 供後續寫入
+          (body as Record<string, unknown>)._receipt_hash = hash;
+        }
+      }
+    }
   }
 
   // §5.8 §5: 放回距離限制 200 公尺
@@ -127,6 +149,7 @@ export async function POST(
   if (body.chip_result) updates.chip_result = body.chip_result;
   if (body.vet_outcome) updates.vet_outcome = body.vet_outcome;
   if (body.receipt_path) updates.receipt_path = body.receipt_path;
+  if ((body as Record<string, unknown>)._receipt_hash) updates.receipt_hash = (body as Record<string, unknown>)._receipt_hash;
   if (body.postop_path) updates.postop_path = body.postop_path;
   if (body.clinic_id) updates.clinic_id = body.clinic_id;
   if (body.clinic_name) updates.vet_note = body.clinic_name;

@@ -174,7 +174,7 @@ export async function GET(request: NextRequest) {
     const timeFactor = Math.max(0.3, Math.exp(-daysOld / 90));
     const intensity = countFactor * 0.6 + timeFactor * 0.4;
 
-    markers.push({ animal_id: animalId, species: animal.species, name: animal.name, coat_color: (animal.coat_color !== "unknown" ? animal.coat_color : null) ?? null, lat, lng, radius_m, collected, photo_url, intensity });
+    markers.push({ animal_id: animalId, species: animal.species, name: animal.is_protected ? null : animal.name, coat_color: (animal.coat_color !== "unknown" ? animal.coat_color : null) ?? null, lat, lng, radius_m, collected, photo_url, intensity });
   }
 
   const { data: orgs } = await db

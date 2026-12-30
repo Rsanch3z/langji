@@ -27,7 +27,7 @@ AI_URL       = os.environ.get("AI_SERVICE_URL", "http://localhost:8000")
 AI_KEY       = os.environ.get("AI_SERVICE_KEY", "dev-key-change-in-prod")
 
 HEADERS = {"x-api-key": AI_KEY}
-EMBED_VERSION_TARGET = os.environ.get("EMBEDDING_VERSION", "pet-large-crop-flip-v1")
+EMBED_VERSION_TARGET = os.environ.get("EMBEDDING_VERSION", "vertex-multimodal-512-v1")
 
 
 def main(dry_run: bool):
