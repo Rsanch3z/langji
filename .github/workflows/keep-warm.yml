@@ -1,0 +1,13 @@
+name: Keep Warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"  # 每 10 分鐘
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping
+        run: curl -sf https://langji-git-main-langji.vercel.app/api/ping
