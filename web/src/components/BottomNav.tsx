@@ -32,8 +32,8 @@ export default function BottomNav() {
 
   return (
     <div style={{
-      borderTop: "1px solid var(--line)",
       backgroundColor: "var(--paper-raised)",
+      boxShadow: "var(--shadow-nav)",
       display: "flex",
       justifyContent: "space-around",
       alignItems: "flex-end",

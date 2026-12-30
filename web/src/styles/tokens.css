@@ -39,6 +39,12 @@
   --radius-card: 14px;
   --radius-tag: 999px;
 
+  /* 陰影 */
+  --shadow-sm:     0 1px 3px rgba(31,42,36,0.08), 0 1px 2px rgba(31,42,36,0.04);
+  --shadow-card:   0 2px 8px rgba(31,42,36,0.10), 0 1px 3px rgba(31,42,36,0.05);
+  --shadow-raised: 0 4px 16px rgba(31,42,36,0.12), 0 2px 6px rgba(31,42,36,0.07);
+  --shadow-nav:    0 -1px 0 var(--line), 0 -4px 16px rgba(31,42,36,0.06);
+
   /* 動畫 */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration-fast: 150ms;

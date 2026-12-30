@@ -115,6 +115,16 @@ export async function GET(request: NextRequest) {
     if (arr.length < 5) { arr.push(s); sightingsByAnimal.set(s.animal_id, arr); }
   }
 
+  // 每隻動物的總目擊數與最近目擊時間（用於圓圈深淺，不限 5 筆）
+  const countByAnimal = new Map<string, number>();
+  const latestByAnimal = new Map<string, string>();
+  for (const s of allSightings) {
+    if (!s.animal_id) continue;
+    countByAnimal.set(s.animal_id, (countByAnimal.get(s.animal_id) ?? 0) + 1);
+    const existing = latestByAnimal.get(s.animal_id);
+    if (!existing || s.taken_at > existing) latestByAnimal.set(s.animal_id, s.taken_at);
+  }
+
   const markers: {
     animal_id: string;
     species: string;
@@ -124,6 +134,7 @@ export async function GET(request: NextRequest) {
     radius_m: number;
     collected: boolean;
     photo_url: string | null;
+    intensity: number;
   }[] = [];
 
   for (const [animalId, pts] of sightingsByAnimal) {
@@ -153,7 +164,16 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    markers.push({ animal_id: animalId, species: animal.species, name: animal.name, lat, lng, radius_m, collected, photo_url });
+    const count = countByAnimal.get(animalId) ?? 1;
+    const latestAt = latestByAnimal.get(animalId);
+    const daysOld = latestAt
+      ? (Date.now() - new Date(latestAt).getTime()) / (1000 * 60 * 60 * 24)
+      : 365;
+    const countFactor = Math.min(1, count / 8);
+    const timeFactor = Math.max(0.3, Math.exp(-daysOld / 90));
+    const intensity = countFactor * 0.6 + timeFactor * 0.4;
+
+    markers.push({ animal_id: animalId, species: animal.species, name: animal.name, lat, lng, radius_m, collected, photo_url, intensity });
   }
 
   const { data: orgs } = await db

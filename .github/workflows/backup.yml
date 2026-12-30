@@ -1,0 +1,37 @@
+name: Daily DB Backup
+
+on:
+  schedule:
+    # 02:00 台灣時間 = 18:00 UTC 前一天
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    name: pg_dump to artifact
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install postgresql-client
+        run: sudo apt-get install -y --no-install-recommends postgresql-client
+
+      - name: Dump database
+        run: |
+          pg_dump "$DATABASE_URL" \
+            --format=custom \
+            --no-password \
+            --no-owner \
+            --no-privileges \
+            --exclude-table='_realtime*' \
+            --exclude-schema='_realtime' \
+            -f "langji-$(date +%Y%m%d-%H%M%S).dump"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PGPASSWORD: ""
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: "db-backup-${{ github.run_number }}"
+          path: "langji-*.dump"
+          retention-days: 30
+          if-no-files-found: error

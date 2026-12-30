@@ -46,6 +46,7 @@ function SkeletonCard() {
       border: "1px solid var(--line)",
       backgroundColor: "var(--paper-raised)",
       overflow: "hidden",
+      boxShadow: "var(--shadow-sm)",
     }}>
       <div style={{
         aspectRatio: "3/4",
@@ -73,6 +74,8 @@ function AnimalCard({ item, index, onClick }: { item: DexItem; index: number; on
         backgroundColor: "var(--paper-raised)",
         overflow: "hidden",
         cursor: collected ? "pointer" : "default",
+        boxShadow: collected ? "var(--shadow-card)" : "var(--shadow-sm)",
+        transition: `box-shadow var(--duration-fast) var(--ease-out)`,
       }}
     >
       {/* Photo / Silhouette */}

@@ -44,7 +44,7 @@ export function VoteCard({ c, onVote }: { c: VoteCase; onVote: (caseId: string, 
   }
 
   return (
-    <div style={{ borderRadius: "var(--radius-card)", border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", overflow: "hidden" }}>
+    <div style={{ borderRadius: "var(--radius-card)", border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)", overflow: "hidden", boxShadow: "var(--shadow-card)" }}>
       {/* 新照片 */}
       <div style={{ position: "relative", width: "100%", aspectRatio: "4/3", backgroundColor: "var(--line)", overflow: "hidden" }}>
         {c.new_photo_url ? (

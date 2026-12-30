@@ -16,6 +16,7 @@ type AnimalMarker = {
   radius_m: number;
   collected: boolean;
   photo_url: string | null;
+  intensity: number; // 0–1：紀錄數量 × 時間新鮮度
 };
 
 type PartnerPin = {
@@ -208,6 +209,7 @@ export default function MapPage() {
           species: m.species,
           name: m.name ?? (m.species === "cat" ? "貓" : "狗"),
           radius_m: m.radius_m,
+          intensity: m.intensity ?? 0.4,
         },
         geometry: { type: "Point" as const, coordinates: [m.lng, m.lat] },
       }));
@@ -218,16 +220,27 @@ export default function MapPage() {
       });
 
       // 半透明圓圈：活動範圍示意
+      // circle-opacity 與 circle-stroke-opacity 依 intensity 動態計算：
+      //   intensity ∈ [0,1]，由紀錄數量（越多越深）與新鮮度（越新越明顯）決定
       map.addLayer({
         id: "animal-range-fill",
         type: "circle",
         source: "animal-ranges",
         paint: {
           "circle-color": ["case", ["get", "collected"], "#2F5D50", "#8B8B8B"],
-          "circle-opacity": 0.12,
+          // fill opacity: 0.05（intensity=0）→ 0.22（intensity=1）
+          "circle-opacity": [
+            "+", 0.05,
+            ["*", ["get", "intensity"], 0.17],
+          ],
           "circle-stroke-color": ["case", ["get", "collected"], "#2F5D50", "#8B8B8B"],
           "circle-stroke-width": 1.5,
-          "circle-stroke-opacity": ["case", ["get", "collected"], 0.45, 0.22],
+          // stroke opacity: collected 0.25→0.65；uncollected 0.10→0.30
+          "circle-stroke-opacity": [
+            "case", ["get", "collected"],
+            ["+", 0.25, ["*", ["get", "intensity"], 0.40]],
+            ["+", 0.10, ["*", ["get", "intensity"], 0.20]],
+          ],
           // 半徑：依縮放換算台灣緯度（~25°N）的公尺→像素比
           "circle-radius": [
             "interpolate", ["exponential", 2], ["zoom"],
