@@ -159,6 +159,17 @@ export async function POST(
 
   const db = createServiceSupabase();
 
+  // 每日投票上限：100 次（SPEC §9 防濫用）
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count: voteCount } = await db
+    .from("votes")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .gte("created_at", since24h);
+  if ((voteCount ?? 0) >= 100) {
+    return NextResponse.json({ error: "每日投票上限 100 次，明天再試" }, { status: 429 });
+  }
+
   const { data: voteCase } = await db
     .from("vote_cases")
     .select("id, animal_id, sighting_id, status, kind")

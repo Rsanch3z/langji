@@ -28,7 +28,10 @@ export async function GET() {
     `)
     .eq("status", "open");
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("votes db error:", error.message);
+    return NextResponse.json({ error: "伺服器錯誤，請稍後再試" }, { status: 500 });
+  }
 
   // 2. 過濾：使用者已收藏 animal_id
   const { data: myCollections } = await db

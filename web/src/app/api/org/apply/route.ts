@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 export async function POST(request: Request) {
   const auth = await createServerSupabase();
   const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ error: "請先登入再申請" }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -21,9 +22,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "欄位內容過長" }, { status: 400 });
   }
 
-  if (!user) return NextResponse.json({ error: "請先登入再申請" }, { status: 401 });
-
   const db = createServiceSupabase();
+
+  // 頻率限制：7 天內最多 3 次（SPEC §9）
+  const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { count: recentCount } = await db
+    .from("org_applications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .gte("created_at", since7d);
+  if ((recentCount ?? 0) >= 3) {
+    return NextResponse.json({ error: "申請次數過多，請 7 天後再試" }, { status: 429 });
+  }
 
   // Check for existing pending/approved application
   const { data: existing } = await db

@@ -4,11 +4,15 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { CaretLeft, MapPin, HourglassMedium, Cat, Dog } from "@phosphor-icons/react";
 
+import { CONFLICT_LABEL } from "@/lib/match-penalties";
+
 interface Candidate {
   animal_id: string;
   rank: number;
   similarity: number;
+  adj_similarity: number;
   nearby: boolean;
+  conflicts: string[];
   species: "cat" | "dog";
   name: string | null;
   coat_color: string | null;
@@ -129,7 +133,9 @@ export default function MatchPage() {
         {/* Candidates */}
         <div style={{ display: "flex", flexDirection: "column" as const, gap: 10 }}>
           {candidates.map(c => {
-            const level = simLevel(c.similarity);
+            // 使用降分後的分數決定視覺等級
+            const displaySim = c.adj_similarity ?? c.similarity;
+            const level = simLevel(displaySim);
             const color = simColor(level);
             const speciesLabel = c.species === "cat" ? "貓" : "狗";
             const nameDisplay = speciesLabel; // SPEC §5.3：候選不顯示名字
@@ -164,6 +170,16 @@ export default function MatchPage() {
                         {c.nearby ? "附近曾出現" : "不常在這附近出現"}
                       </span>
                     </div>
+                    {/* 衝突提示（TASK §5） */}
+                    {c.conflicts?.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+                        {c.conflicts.map(cf => (
+                          <span key={cf} style={{ fontSize: 9, fontFamily: "var(--font-mono)", color: "var(--persimmon)", backgroundColor: "rgba(var(--persimmon-rgb,220,80,60),0.08)", padding: "2px 6px", borderRadius: 4, border: "1px solid rgba(var(--persimmon-rgb,220,80,60),0.25)" }}>
+                            {CONFLICT_LABEL[cf] ?? cf}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Similarity bars */}

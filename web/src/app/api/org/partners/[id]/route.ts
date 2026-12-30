@@ -52,7 +52,10 @@ export async function PATCH(
   }
 
   const { error } = await db.from("partners").update(updates).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("partners db error:", error.message);
+    return NextResponse.json({ error: "伺服器錯誤，請稍後再試" }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true });
 }

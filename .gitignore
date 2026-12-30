@@ -11,3 +11,5 @@ build/
 review/
 .claude/worktrees/
 .vercel
+ai/backtest/sibetan/
+ai/eval/data/

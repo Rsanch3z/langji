@@ -67,11 +67,18 @@ export const copy = {
     detecting: "辨識中…",
     noAnimalFound: "照片中沒有偵測到貓或狗，請重拍",
     multipleAnimals: "點選要記錄的那一隻",
+    multipleAnimalsDetail: "AI 偵測到多隻動物，請選擇你要記錄的那一隻",
     aiOffline: "辨識服務暫停中",
     aiOfflineDetail: "照片已保存，恢復後會自動比對",
     dailyLimit: "今天的拍照次數已到上限，明天再來吧",
     submit: "送出",
     retake: "重拍",
+    qualityErrors: {
+      low_confidence: "看不太清楚是貓還是狗，換個角度再拍一次",
+      too_small: "動物在畫面裡太小了，靠近一點再拍",
+      too_blurry: "照片有點糊，拿穩再拍一次",
+      no_animal: "沒有找到貓或狗，請再拍一次",
+    } as Record<string, string>,
   },
 
   match: {
@@ -157,6 +164,30 @@ export const copy = {
     notFound: "找不到這筆資料",
     forbidden: "沒有權限檢視這筆資料",
     tryAgain: "再試一次",
+  },
+
+  terms: {
+    pageTitle: "開始前請確認",
+    pageSubtitle: "繼續使用前，請閱讀並同意以下事項。",
+    summaryTitle: "使用條款重點摘要",
+    rules: [
+      "只上傳您本人拍攝的照片，請據實填寫資料",
+      "拍攝時請與動物保持安全距離，不干擾動物行為",
+      "誘捕絕育需自行承擔費用與人身安全責任，手術須由合格獸醫師執行",
+      "上傳的照片與記錄將用於流浪動物族群追蹤，可供動保機構查閱",
+    ] as readonly string[],
+    summaryFooterSee: "完整條款見",
+    agreeTermsPrefix: "我已閱讀並同意",
+    agreeTermsBold1: "使用條款",
+    agreeTermsAnd: "與",
+    agreeTermsBold2: "隱私權政策",
+    agreeLocationPrefix: "我了解上傳照片時，",
+    agreeLocationBold: "拍攝時間與位置",
+    agreeLocationSuffix: "會被記錄，用於流浪動物追蹤用途",
+    submit: "同意並繼續",
+    submitting: "處理中…",
+    errorDefault: "發生錯誤，請再試一次",
+    errorNetwork: "網路錯誤，請再試一次",
   },
 
   status: {

@@ -63,6 +63,14 @@ export const config = {
   tHighDog: null as number | null,
   tHighCat: null as number | null,
 
+  /* 步驟 5 表單降分（暫定值，待回測校正）*/
+  match: {
+    penaltySex:        0.05,  // 性別衝突
+    penaltyColor:      0.05,  // 毛色衝突（差異大）
+    penaltyColorNear:  0.02,  // 毛色衝突（相近色）
+    penaltyEarNotch:   0.05,  // 剪耳衝突（動物已剪耳，觀察到未剪）
+  },
+
   /* 點數設定（點數只顯示在個人頁，排行榜依數量排名） */
   points: {
     newSighting: 10,

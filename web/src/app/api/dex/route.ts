@@ -2,6 +2,7 @@ import { createServiceSupabase, createServerSupabase } from "@/lib/supabase-serv
 import { NextRequest, NextResponse } from "next/server";
 
 const NEARBY_DEG = 0.14; // ~15 km bounding box
+const SHOW_DEMO = process.env.SHOW_DEMO === "true";
 
 export async function GET(request: NextRequest) {
   const auth = await createServerSupabase();
@@ -21,17 +22,20 @@ export async function GET(request: NextRequest) {
     .select(`
       animal_id,
       unlocked_at,
-      animals (id, species, name, status, ear_notch, sex, coat_color, is_protected),
+      animals (id, species, name, status, ear_notch, sex, coat_color, is_protected, is_demo),
       sightings!first_sighting_id (crop_path)
     `)
     .eq("user_id", user.id);
 
-  const collectedIds = new Set((cols ?? []).map(c => c.animal_id));
+  const filteredCols = SHOW_DEMO
+    ? (cols ?? [])
+    : (cols ?? []).filter(c => !(c.animals as unknown as { is_demo?: boolean } | null)?.is_demo);
+  const collectedIds = new Set(filteredCols.map(c => c.animal_id));
 
   // 2. Nearby uncollected animals (only if location provided)
   let nearbyAnimalIds = new Set<string>();
   if (hasLocation) {
-    const { data: nearbySightings } = await db
+    let nearbyQ = db
       .from("sightings")
       .select("animal_id")
       .eq("status", "confirmed")
@@ -41,15 +45,19 @@ export async function GET(request: NextRequest) {
       .gte("lng", lng - NEARBY_DEG)
       .lte("lng", lng + NEARBY_DEG)
       .not("animal_id", "is", null);
+    if (!SHOW_DEMO) nearbyQ = nearbyQ.eq("is_demo", false);
+    const { data: nearbySightings } = await nearbyQ;
 
     // Fetch those animals' status
     const candidateIds = [...new Set((nearbySightings ?? []).map(s => s.animal_id as string))];
     if (candidateIds.length > 0) {
-      const { data: nearbyAnimals } = await db
+      let nearbyAnimalsQ = db
         .from("animals")
         .select("id")
         .in("id", candidateIds)
         .eq("status", "active");
+      if (!SHOW_DEMO) nearbyAnimalsQ = nearbyAnimalsQ.eq("is_demo", false);
+      const { data: nearbyAnimals } = await nearbyAnimalsQ;
       nearbyAnimalIds = new Set((nearbyAnimals ?? []).map(a => a.id));
     }
   }
@@ -80,8 +88,8 @@ export async function GET(request: NextRequest) {
     unlocked_at?: string;
   }[] = [];
 
-  for (const c of cols ?? []) {
-    const a = c.animals as unknown as { id: string; species: string; name: string | null; status: string; ear_notch: string; sex: string; coat_color: string; is_protected: boolean };
+  for (const c of filteredCols) {
+    const a = c.animals as unknown as { id: string; species: string; name: string | null; status: string; ear_notch: string; sex: string; coat_color: string; is_protected: boolean; is_demo?: boolean };
     const sighting = c.sightings as unknown as { crop_path: string } | null;
     const photo_url = sighting?.crop_path ? signedUrlMap.get(sighting.crop_path) ?? null : null;
     items.push({
@@ -100,10 +108,12 @@ export async function GET(request: NextRequest) {
   // 5. Add nearby uncollected (not already collected)
   const uncollectedNearby = [...nearbyAnimalIds].filter(id => !collectedIds.has(id));
   if (uncollectedNearby.length > 0) {
-    const { data: uncollectedAnimals } = await db
+    let uncollectedQ = db
       .from("animals")
       .select("id, species, coat_color")
       .in("id", uncollectedNearby);
+    if (!SHOW_DEMO) uncollectedQ = uncollectedQ.eq("is_demo", false);
+    const { data: uncollectedAnimals } = await uncollectedQ;
 
     for (const a of uncollectedAnimals ?? []) {
       items.push({ animal_id: a.id, species: a.species, collected: false, coat_color: a.coat_color });

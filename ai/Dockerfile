@@ -14,16 +14,15 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir torch==2.4.0 --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py .
+COPY main.py config.py ./
 
 # 預先下載模型（build time，讓 container 啟動後直接可用）
 RUN python - <<'EOF'
-from transformers import AutoImageProcessor, AutoModelForObjectDetection
-from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+from transformers import AutoImageProcessor, AutoModelForObjectDetection, AutoModel
 AutoImageProcessor.from_pretrained("hustvl/yolos-tiny")
 AutoModelForObjectDetection.from_pretrained("hustvl/yolos-tiny")
-CLIPImageProcessor.from_pretrained("openai/clip-vit-base-patch32")
-CLIPVisionModelWithProjection.from_pretrained("openai/clip-vit-base-patch32")
+AutoImageProcessor.from_pretrained("open-noodle/pet-recognition-large")
+AutoModel.from_pretrained("open-noodle/pet-recognition-large")
 print("Models cached.")
 EOF
 

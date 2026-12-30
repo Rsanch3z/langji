@@ -30,7 +30,7 @@ export default function LoginPage() {
   const [nextPath] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     const p = new URLSearchParams(window.location.search).get("next");
-    return p?.startsWith("/") ? p : null;
+    return (p?.startsWith("/") && !p?.startsWith("//") && !p?.startsWith("/\\")) ? p : null;
   });
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");

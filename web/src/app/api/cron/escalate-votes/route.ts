@@ -18,7 +18,10 @@ export async function GET(request: NextRequest) {
     .eq("status", "open")
     .lt("expires_at", new Date().toISOString());
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("escalate-votes db error:", error.message);
+    return NextResponse.json({ error: "伺服器錯誤，請稍後再試" }, { status: 500 });
+  }
   if (!expired?.length) return NextResponse.json({ escalated: 0 });
 
   const ids = expired.map(c => c.id);

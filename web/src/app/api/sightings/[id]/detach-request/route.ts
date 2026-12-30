@@ -62,7 +62,10 @@ export async function POST(
     .select("id")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("detach-request db error:", error.message);
+    return NextResponse.json({ error: "伺服器錯誤，請稍後再試" }, { status: 500 });
+  }
 
   await db.from("audit_logs").insert({
     actor_id: user.id,

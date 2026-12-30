@@ -35,7 +35,10 @@ export async function GET(request: NextRequest) {
   if (type && VALID_TYPES.includes(type)) query = query.eq("type", type);
 
   const { data: partners, error } = await query;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("partners db error:", error.message);
+    return NextResponse.json({ error: "伺服器錯誤，請稍後再試" }, { status: 500 });
+  }
   return NextResponse.json({ partners: partners ?? [] });
 }
 
@@ -64,7 +67,10 @@ export async function POST(request: NextRequest) {
     .select("id")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("partners db error:", error.message);
+    return NextResponse.json({ error: "伺服器錯誤，請稍後再試" }, { status: 500 });
+  }
   return NextResponse.json({ id: partner.id });
 }
 

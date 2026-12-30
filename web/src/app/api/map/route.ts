@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 const NEARBY_DEG = 0.14; // ~15 km bounding box (SPEC §5.5.1)
+const SHOW_DEMO = process.env.SHOW_DEMO === "true";
 
 function snapGrid(coord: number) {
   return Math.round(coord / 0.005) * 0.005;
@@ -63,20 +64,22 @@ export async function GET(request: NextRequest) {
   // 1. 已收藏動物的目擊（不限距離）
   let collectedSightings: SightingRow[] = [];
   if (myAnimalIds.size > 0) {
-    const { data } = await db
+    let q = db
       .from("sightings")
       .select("id, animal_id, lat, lng, crop_path, taken_at")
       .eq("status", "confirmed")
       .eq("kind", "field")
       .in("animal_id", [...myAnimalIds])
       .order("taken_at", { ascending: false });
+    if (!SHOW_DEMO) q = q.eq("is_demo", false);
+    const { data } = await q;
     collectedSightings = (data ?? []) as SightingRow[];
   }
 
   // 2. 15km 內未收藏動物的目擊（需要位置，SPEC §5.5.1 不顯示全台剪影）
   let uncollectedSightings: SightingRow[] = [];
   if (hasLocation) {
-    const { data } = await db
+    let q = db
       .from("sightings")
       .select("id, animal_id, lat, lng, crop_path, taken_at")
       .eq("status", "confirmed")
@@ -87,6 +90,8 @@ export async function GET(request: NextRequest) {
       .gte("lng", userLng - NEARBY_DEG)
       .lte("lng", userLng + NEARBY_DEG)
       .order("taken_at", { ascending: false });
+    if (!SHOW_DEMO) q = q.eq("is_demo", false);
+    const { data } = await q;
     uncollectedSightings = ((data ?? []) as SightingRow[]).filter(
       s => s.animal_id && !myAnimalIds.has(s.animal_id)
     );
@@ -95,8 +100,10 @@ export async function GET(request: NextRequest) {
   const allSightings = [...collectedSightings, ...uncollectedSightings];
 
   const animalIds = [...new Set(allSightings.map(s => s.animal_id as string))];
+  let animalsQ = db.from("animals").select("id, species, name, status, is_protected").in("id", animalIds);
+  if (!SHOW_DEMO) animalsQ = animalsQ.eq("is_demo", false);
   const { data: animalRows } = animalIds.length
-    ? await db.from("animals").select("id, species, name, status, is_protected").in("id", animalIds)
+    ? await animalsQ
     : { data: [] };
   const animalMap = new Map((animalRows ?? []).map(a => [a.id, a]));
 

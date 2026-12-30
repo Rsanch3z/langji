@@ -148,7 +148,10 @@ export async function PATCH(request: NextRequest) {
     .from("profiles")
     .upsert({ id: user.id, ...updates }, { onConflict: "id" });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("me db error:", error.message);
+    return NextResponse.json({ error: "伺服器錯誤，請稍後再試" }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }
 

@@ -4,9 +4,16 @@ export const dynamic = "force-dynamic";
 
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, MapPin, Warning, CaretLeft, SealCheck, Crosshair, X } from "@phosphor-icons/react";
+import { Camera, MapPin, Warning, CaretLeft, SealCheck, Crosshair, X, Cat, Dog } from "@phosphor-icons/react";
+import { copy } from "@/lib/copy";
 
 type LocSource = "gps" | "exif" | "manual";
+
+interface Detection {
+  species: "cat" | "dog";
+  confidence: number;
+  box: { x1: number; y1: number; x2: number; y2: number };
+}
 type LocState =
   | { status: "idle" }
   | { status: "requesting" }
@@ -178,6 +185,7 @@ export default function CapturePage() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [showPicker, setShowPicker] = useState(false);
+  const [pendingDetections, setPendingDetections] = useState<Detection[] | null>(null);
 
   // tryGps does NOT set "requesting" — caller sets it first to avoid synchronous setState in effect
   const tryGps = useCallback(() => {
@@ -247,24 +255,63 @@ export default function CapturePage() {
     setUploading(false);
 
     if (!res.ok) {
-      if (data.error === "no_animal") setUploadError("偵測不到貓或狗，請重拍");
-      else if (data.error === "AI service unavailable") setUploadError("AI 服務離線，請稍後再試");
-      else setUploadError(data.error || "上傳失敗");
+      const msg = data.message || copy.capture.qualityErrors[data.error as string] || data.error || "上傳失敗";
+      setUploadError(msg);
       return;
     }
 
     if (data.needs_selection) {
-      // 多隻動物：讓玩家選哪一隻（SPEC §5.1）
-      const encoded = btoa(JSON.stringify(data.detections));
-      router.push(`/capture/${data.sighting_id}/select?d=${encoded}`);
-    } else if (data.candidate_count > 0) {
+      // 多隻動物：inline 選擇，不跳頁、不先存檔（補充決定 2+3）
+      setPendingDetections(data.detections as Detection[]);
+      return;
+    }
+
+    if (data.candidate_count > 0) {
       router.push(`/capture/${data.sighting_id}/match`);
     } else {
       router.push(`/capture/${data.sighting_id}/new`);
     }
   }
 
-  const canUpload = !!preview && !uploading && loc.status === "ok";
+  async function handleAnimalSelect(d: Detection) {
+    const file = fileRef.current?.files?.[0];
+    if (!file || loc.status !== "ok") return;
+
+    setUploading(true);
+    setUploadError("");
+
+    const form = new FormData();
+    form.append("photo", file);
+    form.append("lat", String(loc.lat));
+    form.append("lng", String(loc.lng));
+    form.append("accuracy_m", String(loc.accuracy));
+    form.append("location_source", loc.source === "manual" ? "manual" : "gps");
+    form.append("selected_x1", String(d.box.x1));
+    form.append("selected_y1", String(d.box.y1));
+    form.append("selected_x2", String(d.box.x2));
+    form.append("selected_y2", String(d.box.y2));
+    form.append("selected_species", d.species);
+    form.append("selected_confidence", String(d.confidence));
+
+    const res = await fetch("/api/sightings", { method: "POST", body: form });
+    const data = await res.json();
+    setUploading(false);
+
+    if (!res.ok) {
+      setPendingDetections(null);
+      const msg = data.message || copy.capture.qualityErrors[data.error as string] || data.error || "上傳失敗";
+      setUploadError(msg);
+      return;
+    }
+
+    if (data.candidate_count > 0) {
+      router.push(`/capture/${data.sighting_id}/match`);
+    } else {
+      router.push(`/capture/${data.sighting_id}/new`);
+    }
+  }
+
+  const canUpload = !!preview && !uploading && loc.status === "ok" && !pendingDetections;
 
   return (
     <>
@@ -312,10 +359,66 @@ export default function CapturePage() {
             </div>
           )}
 
-          <button onClick={handleUpload} disabled={!canUpload}
-            style={{ padding: "15px 0", borderRadius: 10, border: "none", backgroundColor: canUpload ? "var(--persimmon)" : "var(--line)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: canUpload ? "pointer" : "not-allowed", minHeight: 44 }}>
-            {uploading ? "AI 分析中…" : "確認上傳"}
-          </button>
+          {/* 多隻動物選擇 UI（inline，不跳頁） */}
+          {pendingDetections && (
+            <div>
+              <div style={{ marginBottom: 10 }}>
+                <p style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "var(--ink)" }}>
+                  {copy.capture.multipleAnimals}
+                </p>
+                <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", marginTop: 2 }}>
+                  {copy.capture.multipleAnimalsDetail}
+                </p>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {pendingDetections.map((d, i) => (
+                  <button
+                    key={i}
+                    onClick={() => handleAnimalSelect(d)}
+                    disabled={uploading}
+                    style={{
+                      width: "100%", padding: "14px 16px", borderRadius: 12,
+                      border: "1px solid var(--line)", backgroundColor: "var(--paper-raised)",
+                      cursor: uploading ? "not-allowed" : "pointer",
+                      textAlign: "left", display: "flex", alignItems: "center", gap: 14,
+                      opacity: uploading ? 0.6 : 1,
+                    }}
+                  >
+                    <div style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: "var(--persimmon)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      {d.species === "cat"
+                        ? <Cat size={22} color="var(--paper)" weight="fill" />
+                        : <Dog size={22} color="var(--paper)" weight="fill" />}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 4 }}>
+                        第 {i + 1} 隻 — {d.species === "cat" ? "貓" : "狗"}
+                      </p>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: "var(--line)", overflow: "hidden" }}>
+                          <div style={{ width: `${Math.round(d.confidence * 100)}%`, height: "100%", borderRadius: 3, backgroundColor: "var(--moss)" }} />
+                        </div>
+                        <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--ink-soft)", flexShrink: 0 }}>{Math.round(d.confidence * 100)}%</span>
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 12, fontFamily: "var(--font-heading)", color: "var(--paper)", backgroundColor: "var(--moss)", padding: "7px 12px", borderRadius: 7, flexShrink: 0 }}>選這隻</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => { setPendingDetections(null); setUploadError(""); }}
+                style={{ marginTop: 10, width: "100%", padding: "12px 0", borderRadius: 10, border: "1px solid var(--line)", backgroundColor: "transparent", color: "var(--ink-soft)", fontSize: 14, fontFamily: "var(--font-body)", cursor: "pointer", minHeight: 44 }}
+              >
+                重新選擇照片
+              </button>
+            </div>
+          )}
+
+          {!pendingDetections && (
+            <button onClick={handleUpload} disabled={!canUpload}
+              style={{ padding: "15px 0", borderRadius: 10, border: "none", backgroundColor: canUpload ? "var(--persimmon)" : "var(--line)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: canUpload ? "pointer" : "not-allowed", minHeight: 44 }}>
+              {uploading ? "AI 分析中…" : "確認上傳"}
+            </button>
+          )}
 
           <p style={{ fontSize: 11, color: "var(--ink-soft)", textAlign: "center", fontFamily: "var(--font-mono)", lineHeight: 1.6 }}>
             上傳即表示同意使用條款。<br />照片位置資訊會被記錄以供追蹤。

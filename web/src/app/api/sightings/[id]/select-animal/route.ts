@@ -70,11 +70,14 @@ export async function POST(
   const photoFile = new File([photoBlob], "photo.jpg", { type: "image/jpeg" });
 
   const ts = new Date(sighting.taken_at as string).getTime();
-  const { error: embedErr, candidate_count } = await embedAndMatch(
+  const { error: embedErr, reason, candidate_count } = await embedAndMatch(
     db, photoFile, sightingId, species, body.box,
     sighting.lat as number, sighting.lng as number, ts, user.id
   );
 
+  if (embedErr === "quality_failed") {
+    return NextResponse.json({ error: "quality_failed", reason }, { status: 422 });
+  }
   if (embedErr) return NextResponse.json({ error: embedErr }, { status: 503 });
 
   return NextResponse.json({ candidate_count, species });
