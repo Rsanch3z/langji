@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!animals || animals.length === 0) {
-    return NextResponse.json({ animals: [] });
+    return NextResponse.json({ animals: [] }, { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" } });
   }
 
   // 5. For each animal, get latest confirmed sighting lat/lng and sighting count
@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  return NextResponse.json({ animals: result });
+  return NextResponse.json({ animals: result }, { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" } });
 }
 
 export async function POST(request: NextRequest) {

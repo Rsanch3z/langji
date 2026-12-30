@@ -99,7 +99,7 @@ export async function GET() {
     },
     stats,
     ai_paused: aiPaused,
-  });
+  }, { headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=300" } });
 }
 
 export async function PATCH(request: NextRequest) {

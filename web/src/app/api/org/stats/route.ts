@@ -126,5 +126,5 @@ export async function GET() {
     pending_sightings: pendingSightings ?? 0,
     new_animals_30d: newAnimals30d ?? 0,
     sightings_7d: sightings7d ?? 0,
-  });
+  }, { headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=300" } });
 }

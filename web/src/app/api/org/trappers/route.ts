@@ -26,7 +26,7 @@ export async function GET() {
     .select("trapper_id");
 
   if (!tasks || tasks.length === 0) {
-    return NextResponse.json({ trappers: [] });
+    return NextResponse.json({ trappers: [] }, { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" } });
   }
 
   // Unique trapper IDs
@@ -71,5 +71,5 @@ export async function GET() {
     };
   });
 
-  return NextResponse.json({ trappers: result });
+  return NextResponse.json({ trappers: result }, { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" } });
 }

@@ -41,7 +41,7 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json({ error: "Query failed" }, { status: 500 });
   }
 
-  return NextResponse.json({ announcements: announcements ?? [] });
+  return NextResponse.json({ announcements: announcements ?? [] }, { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" } });
 }
 
 export async function POST(request: NextRequest) {

@@ -23,7 +23,7 @@ export default function OrgMobileNav() {
       className="org-mobile-nav"
       style={{
         position: "fixed",
-        top: 0,
+        bottom: 0,
         left: 0,
         right: 0,
         zIndex: 100,
@@ -31,10 +31,11 @@ export default function OrgMobileNav() {
         alignItems: "center",
         gap: 0,
         padding: "0 8px",
-        borderBottom: "1px solid var(--line)",
+        borderTop: "1px solid var(--line)",
         backgroundColor: "var(--paper-raised)",
         height: 48,
         overflowX: "auto",
+        boxShadow: "var(--shadow-nav)",
       }}
     >
       {links.map(({ href, label }) => {
@@ -54,7 +55,7 @@ export default function OrgMobileNav() {
               fontSize: 14,
               color: active ? "var(--moss)" : "var(--ink-soft)",
               textDecoration: "none",
-              borderBottom: active ? "2px solid var(--moss)" : "2px solid transparent",
+              borderTop: active ? "2px solid var(--moss)" : "2px solid transparent",
               whiteSpace: "nowrap",
               flexShrink: 0,
             }}

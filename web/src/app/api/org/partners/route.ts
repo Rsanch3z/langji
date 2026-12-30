@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     console.error("partners db error:", error.message);
     return NextResponse.json({ error: "伺服器錯誤，請稍後再試" }, { status: 500 });
   }
-  return NextResponse.json({ partners: partners ?? [] });
+  return NextResponse.json({ partners: partners ?? [] }, { headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" } });
 }
 
 export async function POST(request: NextRequest) {
