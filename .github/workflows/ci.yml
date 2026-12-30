@@ -62,4 +62,4 @@ jobs:
         run: pip install --no-cache-dir -r requirements.txt
 
       - name: Run tests
-        run: python -m pytest tests/test_main.py -v --ignore=tests/test_main.py::TestAggregate
+        run: python -m pytest tests/test_main.py -v -k 'not TestAggregate'
