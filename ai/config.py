@@ -8,10 +8,12 @@ import os
 DETECT_MODEL_ID = "hustvl/yolos-tiny"
 DETECT_THRESHOLD = float(os.environ.get("DETECT_THRESHOLD", "0.5"))
 
-# ── 特徵模型 ──────────────────────────────────────────────────
-EMBED_MODEL_ID = os.environ.get("EMBED_MODEL_ID", "open-noodle/pet-recognition-large")
-EMBEDDING_VERSION = os.environ.get("EMBEDDING_VERSION", "pet-large-crop-flip-v1")
-EMBED_INPUT_SIZE = 224  # 模型要求的正方形輸入邊長
+# ── 特徵模型（Vertex AI Multimodal Embedding）─────────────────
+VERTEX_PROJECT  = os.environ.get("VERTEX_PROJECT", "langji-ai")
+VERTEX_LOCATION = os.environ.get("VERTEX_LOCATION", "asia-east1")
+EMBEDDING_VERSION = os.environ.get("EMBEDDING_VERSION", "vertex-multimodal-512-v1")
+EMBED_INPUT_SIZE = 224  # 裁切後 resize 邊長（送給 Vertex AI 前）
+EMBED_DIM = 512         # Vertex AI 支援 128/256/512/1408
 
 # ── 裁切 ──────────────────────────────────────────────────────
 CROP_PADDING = float(os.environ.get("CROP_PADDING", "0.1"))   # 框往外擴 10%
