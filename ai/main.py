@@ -13,14 +13,16 @@ from typing import Annotated
 
 import numpy as np
 import torch
+import vertexai
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from PIL import Image
 from transformers import (
     AutoImageProcessor,
     AutoModelForObjectDetection,
-    AutoModel,
 )
+from vertexai.vision_models import MultiModalEmbeddingModel
+from vertexai.vision_models import Image as VertexImage
 
 import config
 
@@ -39,13 +41,12 @@ COCO_LABELS = {15: "cat", 16: "dog"}
 # ── 全域模型物件 ──────────────────────────────────────────────
 detect_processor = None
 detect_model = None
-embed_processor = None
 embed_model = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global detect_processor, detect_model, embed_processor, embed_model
+    global detect_processor, detect_model, embed_model
     if API_KEY == "dev-key-change-in-prod":
         raise RuntimeError("AI_SERVICE_KEY must be changed before running in production")
     logger.info(f"Loading models on {DEVICE}…")
@@ -55,10 +56,9 @@ async def lifespan(app: FastAPI):
     detect_model.eval()
     logger.info(f"Detection model loaded ({config.DETECT_MODEL_ID})")
 
-    embed_processor = AutoImageProcessor.from_pretrained(config.EMBED_MODEL_ID)
-    embed_model = AutoModel.from_pretrained(config.EMBED_MODEL_ID).to(DEVICE)
-    embed_model.eval()
-    logger.info(f"Embedding model loaded ({config.EMBED_MODEL_ID}, version={config.EMBEDDING_VERSION})")
+    vertexai.init(project=config.VERTEX_PROJECT, location=config.VERTEX_LOCATION)
+    embed_model = MultiModalEmbeddingModel.from_pretrained("multimodalembedding@001")
+    logger.info(f"Embedding model loaded (Vertex AI multimodalembedding@001, version={config.EMBEDDING_VERSION})")
 
     yield
     logger.info("Shutting down")
@@ -99,16 +99,12 @@ def laplacian_variance(img: Image.Image) -> float:
 
 
 def _forward_embedding(crop: Image.Image) -> np.ndarray:
-    """單張裁切圖 → 512-dim L2-normalized embedding。"""
-    inputs = embed_processor(images=crop, return_tensors="pt").to(DEVICE)
-    with torch.no_grad():
-        outputs = embed_model(**inputs)
-    # open-noodle/pet-recognition-large: pooler_output [1, 512]
-    # 若無 pooler_output 則退回 CLS token
-    if hasattr(outputs, "pooler_output") and outputs.pooler_output is not None:
-        vec = outputs.pooler_output.squeeze(0).float().cpu().numpy()
-    else:
-        vec = outputs.last_hidden_state[:, 0, :].squeeze(0).float().cpu().numpy()
+    """單張裁切圖 → 512-dim L2-normalized embedding（Vertex AI）。"""
+    buf = io.BytesIO()
+    crop.save(buf, format="JPEG", quality=90)
+    vertex_img = VertexImage(image_bytes=buf.getvalue())
+    result = embed_model.get_embeddings(image=vertex_img, dimension=config.EMBED_DIM)
+    vec = np.array(result.image_embedding, dtype=np.float32)
     norm = np.linalg.norm(vec)
     return vec / (norm + 1e-8)
 
@@ -134,8 +130,8 @@ def health():
         "status": "ok" if detect_model and embed_model else "loading",
         "device": DEVICE,
         "embedding_version": config.EMBEDDING_VERSION,
-        "embed_model": config.EMBED_MODEL_ID,
-        "embed_dim": 512,
+        "embed_model": "vertex-multimodalembedding@001",
+        "embed_dim": config.EMBED_DIM,
     }
 
 
