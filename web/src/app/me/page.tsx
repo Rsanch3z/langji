@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { UserCircle, Medal, Check, X, Scissors } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
 import { cachedFetch, invalidateCache } from "@/lib/page-cache";
@@ -472,6 +473,13 @@ export default function MePage() {
                   </div>
                 )}
               </div>
+
+              {/* 機構/管理員：回後台 */}
+              {(data.profile.role === "org" || data.profile.role === "admin") && (
+                <Link href="/org" style={{ display: "block", width: "100%", padding: "12px 0", borderRadius: 12, border: "1px solid var(--moss)", backgroundColor: "var(--moss-tint)", color: "var(--moss)", fontFamily: "var(--font-heading)", fontSize: 14, textAlign: "center", textDecoration: "none", marginBottom: 10 }}>
+                  回機構後台
+                </Link>
+              )}
 
               {/* 登出 */}
               <button

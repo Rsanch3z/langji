@@ -28,6 +28,7 @@ export default function OrgTrappersPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/org/trappers")
@@ -67,7 +68,7 @@ export default function OrgTrappersPage() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        alert((d as { error?: string }).error ?? "操作失敗");
+        setActionError((d as { error?: string }).error ?? "操作失敗");
         setSaving(null);
         return;
       }
@@ -81,7 +82,7 @@ export default function OrgTrappersPage() {
       setExpandedId(null);
       setReason("");
     } catch {
-      alert("網路錯誤");
+      setActionError("網路錯誤，請再試一次");
     } finally {
       setSaving(null);
     }
@@ -96,6 +97,13 @@ export default function OrgTrappersPage() {
           誘捕員管理
         </h1>
       </div>
+
+      {actionError && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 14px", borderRadius: 8, backgroundColor: "var(--persimmon-tint)", border: "1px solid var(--persimmon)", marginBottom: 12 }}>
+          <span style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--persimmon)" }}>{actionError}</span>
+          <button onClick={() => setActionError(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--persimmon)", display: "flex", padding: 2 }}><X size={14} /></button>
+        </div>
+      )}
 
       {error ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 0", textAlign: "center" }}>

@@ -12,6 +12,7 @@ import {
   UsersThree,
   Flag,
   WarningCircle,
+  SlidersHorizontal,
 } from "@phosphor-icons/react";
 
 interface NavItem {
@@ -35,7 +36,7 @@ function NavLink({ href, label, icon, active }: NavItem & { active: boolean }) {
         fontFamily: "var(--font-body)",
         fontSize: 14,
         color: active ? "var(--moss)" : "var(--ink-soft)",
-        backgroundColor: active ? "var(--moss)" + "18" : "transparent",
+        backgroundColor: active ? "var(--moss-tint)" : "transparent",
         fontWeight: active ? 600 : 400,
         transition: "background-color 0.15s",
       }}
@@ -91,6 +92,11 @@ export default function OrgSidebar() {
       href: "/org/reports",
       label: "報表",
       icon: <ChartBar size={18} weight={currentPath === "/org/reports" ? "fill" : "regular"} color={currentPath === "/org/reports" ? "var(--moss)" : "var(--ink-soft)"} />,
+    },
+    {
+      href: "/org/ai-settings",
+      label: "AI 設定",
+      icon: <SlidersHorizontal size={18} weight={currentPath === "/org/ai-settings" ? "fill" : "regular"} color={currentPath === "/org/ai-settings" ? "var(--moss)" : "var(--ink-soft)"} />,
     },
   ];
 

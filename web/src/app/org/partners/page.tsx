@@ -116,7 +116,7 @@ export default function OrgPartnersPage() {
       <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
         {(["vet", "station"] as TabType[]).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: "var(--radius-btn)", border: `1px solid ${tab === t ? "var(--moss)" : "var(--line)"}`, backgroundColor: tab === t ? "rgba(47,93,80,0.08)" : "transparent", color: tab === t ? "var(--moss)" : "var(--ink-soft)", fontFamily: "var(--font-body)", fontSize: 14, cursor: "pointer", minHeight: 36 }}>
+            style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: "var(--radius-btn)", border: `1px solid ${tab === t ? "var(--moss)" : "var(--line)"}`, backgroundColor: tab === t ? "var(--moss-tint)" : "transparent", color: tab === t ? "var(--moss)" : "var(--ink-soft)", fontFamily: "var(--font-body)", fontSize: 14, cursor: "pointer", minHeight: 36 }}>
             {t === "vet" ? <Stethoscope size={15} /> : <Warehouse size={15} />}
             {TAB_LABELS[t]}
             <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, opacity: 0.8 }}>
@@ -128,7 +128,7 @@ export default function OrgPartnersPage() {
 
       {/* Add form */}
       {showAdd && (
-        <div style={{ marginBottom: 20, padding: 16, borderRadius: 12, border: "1px solid var(--moss)", backgroundColor: "rgba(47,93,80,0.04)" }}>
+        <div style={{ marginBottom: 20, padding: 16, borderRadius: 12, border: "1px solid var(--moss)", backgroundColor: "var(--moss-tint)" }}>
           <p style={{ fontFamily: "var(--font-heading)", fontSize: 14, color: "var(--ink)", marginBottom: 12 }}>新增{TAB_LABELS[tab]}</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <input value={addName} onChange={e => setAddName(e.target.value)} placeholder="名稱（必填）"

@@ -27,14 +27,12 @@ const KIND_LABELS: Record<AnnouncementKind, string> = {
   notice: "一般公告",
 };
 
-// Teal/moss for education, persimmon/red for emergency, ochre/amber for tnr_event,
-// moss for adoption, ink-soft/gray for notice
-const KIND_COLORS: Record<AnnouncementKind, string> = {
-  education: "#2a9d8f",   // teal (distinct from moss green)
-  emergency: "var(--persimmon)",
-  tnr_event: "var(--ochre)",
-  adoption: "var(--moss)",
-  notice: "var(--ink-soft)",
+const KIND_STYLES: Record<AnnouncementKind, { text: string; bg: string; border: string }> = {
+  education: { text: "var(--moss-deep)", bg: "var(--moss-tint)", border: "var(--moss-tint)" },
+  emergency: { text: "var(--persimmon)", bg: "var(--persimmon-tint)", border: "var(--persimmon-tint)" },
+  tnr_event: { text: "var(--ochre)", bg: "var(--ochre-tint)", border: "var(--ochre-tint)" },
+  adoption:  { text: "var(--moss)", bg: "var(--moss-tint)", border: "var(--moss-tint)" },
+  notice:    { text: "var(--ink-soft)", bg: "var(--paper-raised)", border: "var(--line)" },
 };
 
 interface FormState {
@@ -58,7 +56,7 @@ const EMPTY_FORM: FormState = {
 };
 
 function KindBadge({ kind }: { kind: AnnouncementKind }) {
-  const color = KIND_COLORS[kind];
+  const { text, bg, border } = KIND_STYLES[kind];
   return (
     <span
       style={{
@@ -68,9 +66,9 @@ function KindBadge({ kind }: { kind: AnnouncementKind }) {
         fontSize: 12,
         fontFamily: "var(--font-mono)",
         fontWeight: 600,
-        color: color,
-        backgroundColor: color + "1a",
-        border: `1px solid ${color}33`,
+        color: text,
+        backgroundColor: bg,
+        border: `1px solid ${border}`,
         whiteSpace: "nowrap",
       }}
     >
@@ -104,8 +102,9 @@ function AnnouncePageContent() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Publishing toggle state
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchAnnouncements = useCallback(async () => {
     try {
@@ -213,20 +212,22 @@ function AnnouncePageContent() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm("確定要刪除這則宣導？")) return;
+  async function doDelete(id: string) {
+    setConfirmDeleteId(null);
+    setActionError(null);
     try {
       const res = await fetch(`/api/org/announcements/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("刪除失敗");
       await fetchAnnouncements();
     } catch {
-      alert("刪除失敗，請再試一次");
+      setActionError("刪除失敗，請再試一次");
     }
   }
 
   async function handleTogglePublish(a: Announcement) {
     if (togglingId) return;
     setTogglingId(a.id);
+    setActionError(null);
     try {
       const res = await fetch(`/api/org/announcements/${a.id}`, {
         method: "PATCH",
@@ -235,7 +236,7 @@ function AnnouncePageContent() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        alert(d.error ?? "操作失敗");
+        setActionError(d.error ?? "操作失敗");
         return;
       }
       setAnnouncements((prev) =>
@@ -244,7 +245,7 @@ function AnnouncePageContent() {
         )
       );
     } catch {
-      alert("網路錯誤，請再試一次");
+      setActionError("網路錯誤，請再試一次");
     } finally {
       setTogglingId(null);
     }
@@ -310,8 +311,8 @@ function AnnouncePageContent() {
             gap: 8,
             padding: "10px 14px",
             borderRadius: 8,
-            backgroundColor: "var(--ochre)1a",
-            border: "1px solid var(--ochre)44",
+            backgroundColor: "var(--ochre-tint)",
+            border: "1px solid var(--ochre)",
             marginBottom: 16,
           }}
         >
@@ -649,6 +650,14 @@ function AnnouncePageContent() {
         </div>
       )}
 
+      {/* Inline action error */}
+      {actionError && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 14px", borderRadius: 8, backgroundColor: "var(--persimmon-tint)", border: "1px solid var(--persimmon)", marginBottom: 12 }}>
+          <span style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--persimmon)" }}>{actionError}</span>
+          <button onClick={() => setActionError(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--persimmon)", display: "flex", padding: 2 }}><X size={14} /></button>
+        </div>
+      )}
+
       {/* List */}
       {loading ? (
         <p
@@ -727,10 +736,8 @@ function AnnouncePageContent() {
                       fontSize: 12,
                       fontFamily: "var(--font-mono)",
                       color: a.is_published ? "var(--moss)" : "var(--ink-soft)",
-                      backgroundColor: a.is_published
-                        ? "var(--moss)1a"
-                        : "var(--paper)",
-                      border: `1px solid ${a.is_published ? "var(--moss)44" : "var(--line)"}`,
+                      backgroundColor: a.is_published ? "var(--moss-tint)" : "var(--paper)",
+                      border: `1px solid ${a.is_published ? "var(--moss)" : "var(--line)"}`,
                       cursor: togglingId === a.id ? "not-allowed" : "pointer",
                       opacity: togglingId === a.id ? 0.6 : 1,
                       transition: "opacity 0.15s",
@@ -805,39 +812,32 @@ function AnnouncePageContent() {
               </div>
 
               {/* Actions */}
-              <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                <button
-                  onClick={() => openEditForm(a)}
-                  title="編輯"
-                  style={{
-                    padding: "5px 10px",
-                    borderRadius: 7,
-                    border: "1px solid var(--line)",
-                    backgroundColor: "transparent",
-                    color: "var(--ink-soft)",
-                    cursor: "pointer",
-                    fontFamily: "var(--font-body)",
-                    fontSize: 12,
-                  }}
-                >
-                  編輯
-                </button>
-                <button
-                  onClick={() => handleDelete(a.id)}
-                  title="刪除"
-                  style={{
-                    padding: "5px 7px",
-                    borderRadius: 7,
-                    border: "1px solid var(--line)",
-                    backgroundColor: "transparent",
-                    color: "var(--persimmon)",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  <X size={14} />
-                </button>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0, alignItems: "flex-end" }}>
+                {confirmDeleteId === a.id ? (
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button onClick={() => doDelete(a.id)} style={{ padding: "5px 10px", borderRadius: 7, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 12 }}>
+                      確定刪除
+                    </button>
+                    <button onClick={() => setConfirmDeleteId(null)} style={{ padding: "5px 10px", borderRadius: 7, border: "1px solid var(--line)", backgroundColor: "transparent", color: "var(--ink-soft)", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 12 }}>
+                      取消
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button
+                      onClick={() => openEditForm(a)}
+                      style={{ padding: "5px 10px", borderRadius: 7, border: "1px solid var(--line)", backgroundColor: "transparent", color: "var(--ink-soft)", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 12 }}
+                    >
+                      編輯
+                    </button>
+                    <button
+                      onClick={() => setConfirmDeleteId(a.id)}
+                      style={{ padding: "5px 7px", borderRadius: 7, border: "1px solid var(--line)", backgroundColor: "transparent", color: "var(--persimmon)", cursor: "pointer", display: "flex", alignItems: "center" }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))}

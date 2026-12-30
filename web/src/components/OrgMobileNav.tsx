@@ -12,6 +12,7 @@ const links = [
   { href: "/org/partners", label: "夥伴" },
   { href: "/org/trappers", label: "誘捕員" },
   { href: "/org/reports", label: "報表" },
+  { href: "/org/ai-settings", label: "AI 設定" },
 ];
 
 export default function OrgMobileNav() {

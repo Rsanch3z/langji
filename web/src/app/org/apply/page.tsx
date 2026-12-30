@@ -161,8 +161,8 @@ export default function OrgApplyPage() {
           </div>
 
           {authed === false && (
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--gold, #d9a627)" }}>
-              <Warning size={16} color="var(--gold, #d9a627)" weight="fill" style={{ marginTop: 1, flexShrink: 0 }} />
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", borderRadius: 10, backgroundColor: "var(--ochre-tint)", border: "1px solid var(--ochre)" }}>
+              <Warning size={16} color="var(--ochre)" weight="fill" style={{ marginTop: 1, flexShrink: 0 }} />
               <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
                 送出前需要先登入。填好後點「送出申請」，系統會引導您登入，登入後自動回到本頁繼續。
               </p>

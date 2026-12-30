@@ -16,7 +16,7 @@ export default function BottomNav() {
     { label: "我的", icon: UserCircle, href: "/me" },
   ];
 
-  const isActive = (href: string) => path === href || (href === "/action" && (path.startsWith("/leaderboard") || path.startsWith("/trap")));
+  const isActive = (href: string) => path === href || (href === "/action" && (path.startsWith("/leaderboard") || path.startsWith("/trap") || path.startsWith("/votes")));
 
   const navBtn = (href: string, label: string, icon: React.ComponentType<{ size: number; color: string; weight: "fill" | "regular" }>) => {
     const Icon = icon;

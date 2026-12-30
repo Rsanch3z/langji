@@ -1233,6 +1233,7 @@ Claude Code 遇到相關功能時先詢問，得到答案前使用預設值。
 | 徽章 | `Medal` |
 | 晶片 | `Cpu` |
 | 監督後台 | `ChartBar` |
+| AI 辨識設定 | `SlidersHorizontal` |
 
 使用前用 Context7 確認圖示名稱存在於目前版本的 `@phosphor-icons/react`，不存在時先問使用者。
 
