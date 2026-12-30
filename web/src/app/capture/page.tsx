@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, MapPin, Warning, CaretLeft, SealCheck, Crosshair, X, Cat, Dog } from "@phosphor-icons/react";
+import { Camera, MapPin, Warning, CaretLeft, SealCheck, Crosshair, X, Cat, Dog, ArrowsOut } from "@phosphor-icons/react";
 import { copy } from "@/lib/copy";
 
 type LocSource = "gps" | "exif" | "manual";
@@ -186,6 +186,7 @@ export default function CapturePage() {
   const [uploadError, setUploadError] = useState("");
   const [showPicker, setShowPicker] = useState(false);
   const [pendingDetections, setPendingDetections] = useState<Detection[] | null>(null);
+  const [showFullscreen, setShowFullscreen] = useState(false);
 
   // tryGps does NOT set "requesting" — caller sets it first to avoid synchronous setState in effect
   const tryGps = useCallback(() => {
@@ -322,6 +323,24 @@ export default function CapturePage() {
         />
       )}
 
+      {showFullscreen && preview && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 300, backgroundColor: "var(--overlay)", display: "flex", flexDirection: "column" }}>
+          <div style={{ padding: "12px 16px", display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
+            <button
+              onClick={() => setShowFullscreen(false)}
+              style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer" }}
+              aria-label="關閉"
+            >
+              <X size={24} color="var(--on-overlay)" />
+            </button>
+          </div>
+          <div style={{ flex: 1, overflow: "auto", display: "flex", alignItems: "center", justifyContent: "center", touchAction: "pan-x pan-y pinch-zoom" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={preview} alt="全螢幕預覽" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", touchAction: "pinch-zoom" }} />
+          </div>
+        </div>
+      )}
+
       <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)", display: "flex", flexDirection: "column" }}>
         {/* Header */}
         <div style={{ padding: "16px 16px 8px", display: "flex", alignItems: "center", gap: 8 }}>
@@ -334,20 +353,37 @@ export default function CapturePage() {
         <div style={{ flex: 1, padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 16, maxWidth: 390, margin: "0 auto", width: "100%" }}>
           <LocBar loc={loc} onRetry={handleRetry} onManual={() => setShowPicker(true)} />
 
-          <button onClick={() => fileRef.current?.click()}
-            style={{ width: "100%", aspectRatio: "4/3", borderRadius: 14, border: `2px dashed ${preview ? "var(--moss)" : "var(--line)"}`, backgroundColor: "var(--paper-raised)", cursor: "pointer", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-            {preview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="預覽" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
+          {preview ? (
+            <div style={{ position: "relative", width: "100%", aspectRatio: "4/3", borderRadius: 14, border: "2px solid var(--moss)", backgroundColor: "var(--paper-raised)", overflow: "hidden" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={preview} alt="預覽" style={{ width: "100%", height: "100%", objectFit: "cover", touchAction: "pinch-zoom", display: "block" }} />
+              {/* 放大全螢幕按鈕 */}
+              <button
+                onClick={() => setShowFullscreen(true)}
+                style={{ position: "absolute", top: 8, right: 8, width: 36, height: 36, borderRadius: 8, backgroundColor: "var(--overlay-mid)", border: "1px solid var(--on-overlay-border)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+                aria-label="放大檢視"
+              >
+                <ArrowsOut size={18} color="var(--on-overlay)" />
+              </button>
+              {/* 更換照片按鈕 */}
+              <button
+                onClick={() => fileRef.current?.click()}
+                style={{ position: "absolute", bottom: 8, right: 8, padding: "6px 12px", borderRadius: 8, backgroundColor: "var(--overlay-mid)", border: "1px solid var(--on-overlay-border)", color: "var(--on-overlay)", fontSize: 12, fontFamily: "var(--font-body)", cursor: "pointer" }}
+              >
+                更換照片
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => fileRef.current?.click()}
+              style={{ width: "100%", aspectRatio: "4/3", borderRadius: 14, border: "2px dashed var(--line)", backgroundColor: "var(--paper-raised)", cursor: "pointer", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
                 <div style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: "var(--persimmon)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Camera size={28} color="var(--paper)" weight="bold" />
                 </div>
                 <p style={{ fontSize: 14, color: "var(--ink-soft)", fontFamily: "var(--font-body)" }}>點此拍照或選擇照片</p>
               </div>
-            )}
-          </button>
+            </button>
+          )}
 
           <input ref={fileRef} type="file" accept="image/*"
             onChange={handleFileChange} style={{ display: "none" }} />

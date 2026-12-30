@@ -366,7 +366,7 @@ export default function MePage() {
 
                   <input value={editNickname} onChange={e => setEditNickname(e.target.value)} maxLength={20}
                     placeholder="暱稱（最多 20 字）"
-                    style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid var(--moss)", backgroundColor: "var(--paper-raised)", fontSize: 15, color: "var(--ink)", outline: "none", boxSizing: "border-box", textAlign: "center", fontFamily: "var(--font-heading)" }} />
+                    style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid var(--moss)", backgroundColor: "var(--paper-raised)", fontSize: 14, color: "var(--ink)", outline: "none", boxSizing: "border-box", textAlign: "center", fontFamily: "var(--font-heading)" }} />
 
                   <div style={{ display: "flex", gap: 10, width: "100%" }}>
                     <button onClick={() => setEditing(false)}
@@ -432,7 +432,7 @@ export default function MePage() {
                   {ALL_BADGES.map(badge => {
                     const earned = data.badges.includes(badge.key);
                     return (
-                      <div key={badge.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: "10px 8px", borderRadius: 12, border: `1px solid ${earned ? "var(--moss)" : "var(--line)"}`, backgroundColor: earned ? "rgba(47,93,80,0.07)" : "var(--paper-raised)", opacity: earned ? 1 : 0.5, minWidth: 60 }}>
+                      <div key={badge.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5, padding: "10px 8px", borderRadius: 12, border: `1px solid ${earned ? "var(--moss)" : "var(--line)"}`, backgroundColor: earned ? "var(--moss-tint)" : "var(--paper-raised)", opacity: earned ? 1 : 0.5, minWidth: 60 }}>
                         <Medal size={22} color={earned ? "var(--moss)" : "var(--line)"} weight={earned ? "fill" : "regular"} />
                         <span style={{ fontFamily: "var(--font-body)", fontSize: 10, color: earned ? "var(--ink)" : "var(--ink-soft)", textAlign: "center", lineHeight: 1.3, maxWidth: 56 }}>{badge.label}</span>
                       </div>

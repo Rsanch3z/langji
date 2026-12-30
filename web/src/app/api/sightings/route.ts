@@ -289,7 +289,7 @@ export async function POST(request: NextRequest) {
     await db.from("sightings").update({ crop_path: cropPath }).eq("id", sighting.id);
   }
 
-  // ── 存向量（embeddings 表，向下相容）──────────────────────────────────────
+  // ── 存向量（embeddings 表，供 find_candidates v1 向下相容）───────────────
   const embeddingPg = `[${embedData.embedding.join(",")}]`;
   await db.from("embeddings").insert({
     sighting_id:   sighting.id,

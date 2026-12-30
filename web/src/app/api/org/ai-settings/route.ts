@@ -15,7 +15,9 @@ async function checkAiPaused(): Promise<boolean> {
   const aiUrl = process.env.AI_SERVICE_URL;
   if (!aiUrl) return false;
   try {
-    const res = await fetch(`${aiUrl}/health`, { method: "HEAD", signal: AbortSignal.timeout(2000) });
+    const parsed = new URL(aiUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    const res = await fetch(`${parsed.origin}/health`, { method: "HEAD", signal: AbortSignal.timeout(2000) });
     return !res.ok;
   } catch {
     return true;
