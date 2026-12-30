@@ -20,6 +20,14 @@
   --moss-tint: rgba(47, 93, 80, 0.07);
   --persimmon-tint: rgba(217, 105, 58, 0.07);
 
+  /* 深色遮罩（照片裁切、全螢幕 modal） */
+  --overlay:            rgba(0,   0,   0,   0.90);
+  --overlay-mid:        rgba(0,   0,   0,   0.60);
+  --on-overlay:         rgba(255, 255, 255, 0.85);
+  --on-overlay-soft:    rgba(255, 255, 255, 0.70);
+  --on-overlay-border:  rgba(255, 255, 255, 0.30);
+  --on-overlay-bg:      rgba(255, 255, 255, 0.10);
+
   /* 字體 — 由 layout.tsx 注入 CSS 變數後使用 */
   --font-heading: 'JFOpenHuninn', var(--font-noto, 'Noto Sans TC'), sans-serif;
   --font-body: var(--font-noto, 'Noto Sans TC'), sans-serif;

@@ -27,7 +27,7 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
         @media (max-width: 767px) {
           .org-sidebar { display: none !important; }
           .org-mobile-nav { display: flex !important; }
-          .org-main { padding-top: 0 !important; }
+          .org-main { padding-top: 48px !important; }
         }
         @media (min-width: 768px) {
           .org-mobile-nav { display: none !important; }

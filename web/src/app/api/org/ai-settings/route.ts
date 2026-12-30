@@ -11,6 +11,17 @@ async function getOrgId(userId: string, db: ReturnType<typeof createServiceSupab
   return data.org_id as string | null;
 }
 
+async function checkAiPaused(): Promise<boolean> {
+  const aiUrl = process.env.AI_SERVICE_URL;
+  if (!aiUrl) return false;
+  try {
+    const res = await fetch(`${aiUrl}/health`, { method: "HEAD", signal: AbortSignal.timeout(2000) });
+    return !res.ok;
+  } catch {
+    return true;
+  }
+}
+
 export async function GET() {
   const auth = await createServerSupabase();
   const { data: { user } } = await auth.auth.getUser();
@@ -20,11 +31,14 @@ export async function GET() {
   const orgId = await getOrgId(user.id, db);
   if (!orgId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const { data: settings } = await db
-    .from("org_ai_settings")
-    .select("similarity_threshold, autoconfirm_threshold, updated_at")
-    .eq("org_id", orgId)
-    .maybeSingle();
+  const [aiPaused, settingsResult] = await Promise.all([
+    checkAiPaused(),
+    db.from("org_ai_settings")
+      .select("similarity_threshold, autoconfirm_threshold, updated_at")
+      .eq("org_id", orgId)
+      .maybeSingle(),
+  ]);
+  const settings = settingsResult.data;
 
   // 30-day stats filtered to this org's users' sightings
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -82,6 +96,7 @@ export async function GET() {
       updated_at: settings?.updated_at ?? null,
     },
     stats,
+    ai_paused: aiPaused,
   });
 }
 

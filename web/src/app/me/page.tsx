@@ -164,8 +164,8 @@ function CropModal({ src, onCancel, onConfirm }: CropModalProps) {
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 200, backgroundColor: "rgba(0,0,0,0.9)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-      <p style={{ color: "rgba(255,255,255,0.7)", fontSize: 13, fontFamily: "var(--font-body)", marginBottom: 16 }}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 200, backgroundColor: "var(--overlay)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+      <p style={{ color: "var(--on-overlay-soft)", fontSize: 12, fontFamily: "var(--font-body)", marginBottom: 16 }}>
         拖曳移動・雙指縮放
       </p>
 
@@ -201,23 +201,23 @@ function CropModal({ src, onCancel, onConfirm }: CropModalProps) {
           />
         </div>
         {/* Border ring */}
-        <div style={{ position: "absolute", inset: 0, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.6)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", inset: 0, borderRadius: "50%", border: "2px solid var(--on-overlay-border)", pointerEvents: "none" }} />
         {/* Corner guides */}
-        <div style={{ position: "absolute", inset: -1, borderRadius: "50%", boxShadow: "0 0 0 9999px rgba(0,0,0,0.6)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", inset: -1, borderRadius: "50%", boxShadow: `0 0 0 9999px var(--overlay-mid)`, pointerEvents: "none" }} />
       </div>
 
       {/* Zoom buttons */}
       <div style={{ display: "flex", gap: 20, marginTop: 20, marginBottom: 24 }}>
-        <button onClick={() => zoomBy(-0.15)} style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,0.3)", backgroundColor: "rgba(255,255,255,0.1)", color: "white", fontSize: 22, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>−</button>
-        <button onClick={() => zoomBy(0.15)} style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,0.3)", backgroundColor: "rgba(255,255,255,0.1)", color: "white", fontSize: 22, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>+</button>
+        <button onClick={() => zoomBy(-0.15)} style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid var(--on-overlay-border)", backgroundColor: "var(--on-overlay-bg)", color: "var(--on-overlay)", fontSize: 20, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>−</button>
+        <button onClick={() => zoomBy(0.15)} style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid var(--on-overlay-border)", backgroundColor: "var(--on-overlay-bg)", color: "var(--on-overlay)", fontSize: 20, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>+</button>
       </div>
 
       {/* Action buttons */}
       <div style={{ display: "flex", gap: 12 }}>
-        <button onClick={onCancel} style={{ padding: "12px 28px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.3)", backgroundColor: "transparent", color: "white", fontSize: 15, fontFamily: "var(--font-heading)", cursor: "pointer" }}>
+        <button onClick={onCancel} style={{ padding: "12px 28px", borderRadius: 10, border: "1px solid var(--on-overlay-border)", backgroundColor: "transparent", color: "var(--on-overlay)", fontSize: 14, fontFamily: "var(--font-heading)", cursor: "pointer" }}>
           取消
         </button>
-        <button onClick={handleConfirm} disabled={!loaded} style={{ padding: "12px 28px", borderRadius: 10, border: "none", backgroundColor: loaded ? "var(--moss)" : "rgba(255,255,255,0.2)", color: "white", fontSize: 15, fontFamily: "var(--font-heading)", cursor: loaded ? "pointer" : "not-allowed" }}>
+        <button onClick={handleConfirm} disabled={!loaded} style={{ padding: "12px 28px", borderRadius: 10, border: "none", backgroundColor: loaded ? "var(--moss)" : "var(--on-overlay-bg)", color: "var(--on-overlay)", fontSize: 14, fontFamily: "var(--font-heading)", cursor: loaded ? "pointer" : "not-allowed" }}>
           確認裁切
         </button>
       </div>

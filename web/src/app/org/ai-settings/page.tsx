@@ -3,7 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
-import { WarningCircle, Check, FunnelSimple } from "@phosphor-icons/react";
+import { WarningCircle, Check, FunnelSimple, HourglassMedium } from "@phosphor-icons/react";
 
 interface AiSettings {
   similarity_threshold: number;
@@ -62,6 +62,7 @@ function SkeletonBlock({ height, radius = 8 }: { height: number; radius?: number
 export default function OrgAiSettingsPage() {
   const [settings, setSettings] = useState<AiSettings>({ similarity_threshold: 0.72, autoconfirm_threshold: 0.90, updated_at: null });
   const [stats, setStats] = useState<AiStats | null>(null);
+  const [aiPaused, setAiPaused] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
@@ -80,10 +81,11 @@ export default function OrgAiSettingsPage() {
       try {
         const res = await fetch("/api/org/ai-settings");
         if (!res.ok) throw new Error("載入失敗");
-        const data = await res.json() as { settings: AiSettings; stats: AiStats | null };
+        const data = await res.json() as { settings: AiSettings; stats: AiStats | null; ai_paused?: boolean };
         if (!cancelled) {
           setSettings(data.settings);
           setStats(data.stats);
+          setAiPaused(data.ai_paused ?? false);
           setLocalSim(data.settings.similarity_threshold);
           setLocalAuto(data.settings.autoconfirm_threshold);
         }
@@ -159,6 +161,16 @@ export default function OrgAiSettingsPage() {
       <p style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-soft)", marginBottom: 28 }}>
         調整本機構的相似度門檻，影響 AI 提出候選與標記高相似度的嚴格程度。
       </p>
+
+      {/* AI paused banner */}
+      {aiPaused && (
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 10, backgroundColor: "var(--ochre-tint)", border: "1px solid var(--ochre)", marginBottom: 20 }}>
+          <HourglassMedium size={20} color="var(--ochre)" weight="regular" />
+          <p style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink)", lineHeight: 1.5 }}>
+            辨識服務暫停中，照片已保存，恢復後會自動比對。設定調整後將在服務恢復時生效。
+          </p>
+        </div>
+      )}
 
       {/* Stats */}
       <div style={{ marginBottom: 28 }}>
