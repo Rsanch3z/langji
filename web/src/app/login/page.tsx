@@ -148,7 +148,7 @@ export default function LoginPage() {
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "10px 14px", borderRadius: 10, backgroundColor: "var(--paper-raised)", border: "1px solid var(--line)" }}>
             <MapPin size={15} color="var(--ink-soft)" style={{ marginTop: 1, flexShrink: 0 }} />
             <p style={{ fontSize: 12, color: "var(--ink-soft)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
-              {mode === "login" ? "登入" : "註冊"}後會請求位置授權，讓地圖直接顯示附近的貓狗。之後開啟網址都能使用，不需重複授權。
+              {mode === "login" ? "登入" : "註冊"}後會請求位置授權，讓地圖直接顯示附近的浪浪
             </p>
           </div>
         </form>

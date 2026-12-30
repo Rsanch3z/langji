@@ -207,7 +207,7 @@ export default function OrgAiSettingsPage() {
 
         <SliderRow
           label="高相似度標記門檻（T_high）"
-          hint="候選相似度超過此值時，審核畫面會標記「AI 認為很像」以提示裁定員。調高代表只有非常高相似度才會被特別標記。"
+          hint="相似度超過此值的候選，審核畫面會加上高相似度標記，提示裁定員特別注意。調高代表只有非常高相似度才會被標記。"
           value={localAuto}
           min={0.70} max={0.99} step={0.01}
           onChange={v => setLocalAuto(Math.max(v, localSim + 0.01))}
