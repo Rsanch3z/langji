@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
   const allSightings = [...collectedSightings, ...uncollectedSightings];
 
   const animalIds = [...new Set(allSightings.map(s => s.animal_id as string))];
-  let animalsQ = db.from("animals").select("id, species, name, status, is_protected").in("id", animalIds);
+  let animalsQ = db.from("animals").select("id, species, name, coat_color, status, is_protected").in("id", animalIds);
   if (!SHOW_DEMO) animalsQ = animalsQ.eq("is_demo", false);
   const { data: animalRows } = animalIds.length
     ? await animalsQ
@@ -129,6 +129,7 @@ export async function GET(request: NextRequest) {
     animal_id: string;
     species: string;
     name: string | null;
+    coat_color: string | null;
     lat: number;
     lng: number;
     radius_m: number;
@@ -173,7 +174,7 @@ export async function GET(request: NextRequest) {
     const timeFactor = Math.max(0.3, Math.exp(-daysOld / 90));
     const intensity = countFactor * 0.6 + timeFactor * 0.4;
 
-    markers.push({ animal_id: animalId, species: animal.species, name: animal.name, lat, lng, radius_m, collected, photo_url, intensity });
+    markers.push({ animal_id: animalId, species: animal.species, name: animal.name, coat_color: (animal.coat_color !== "unknown" ? animal.coat_color : null) ?? null, lat, lng, radius_m, collected, photo_url, intensity });
   }
 
   const { data: orgs } = await db

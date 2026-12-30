@@ -5,18 +5,20 @@ export const dynamic = "force-dynamic";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Cat, Dog, Camera, X } from "@phosphor-icons/react";
 import BottomNav from "@/components/BottomNav";
 
 type AnimalMarker = {
   animal_id: string;
   species: string;
   name: string | null;
+  coat_color: string | null;
   lat: number;
   lng: number;
   radius_m: number;
   collected: boolean;
   photo_url: string | null;
-  intensity: number; // 0–1：紀錄數量 × 時間新鮮度
+  intensity: number;
 };
 
 type PartnerPin = {
@@ -100,6 +102,7 @@ export default function MapPage() {
   const [animals, setAnimals] = useState<AnimalMarker[]>([]);
   const [partners, setPartners] = useState<PartnerPin[]>([]);
   const [mapReady, setMapReady] = useState(false);
+  const [peekedAnimal, setPeekedAnimal] = useState<{ species: string; coat_color: string | null } | null>(null);
   const fetchMapDataRef = useRef<((lat: number, lng: number) => void) | null>(null);
 
   const fetchMapData = useCallback((lat: number, lng: number) => {
@@ -208,6 +211,7 @@ export default function MapPage() {
           collected: m.collected,
           species: m.species,
           name: m.name ?? (m.species === "cat" ? "貓" : "狗"),
+          coat_color: m.coat_color ?? null,
           radius_m: m.radius_m,
           intensity: m.intensity ?? 0.4,
         },
@@ -256,7 +260,11 @@ export default function MapPage() {
       const handleClick = (e: any) => {
         if (!e.features?.length) return;
         const p = e.features[0].properties as Record<string, unknown>;
-        if (p.collected) router.push(`/animals/${p.animal_id}`);
+        if (p.collected) {
+          router.push(`/animals/${p.animal_id}`);
+        } else {
+          setPeekedAnimal({ species: p.species as string, coat_color: (p.coat_color as string | null) ?? null });
+        }
       };
       const handleEnter = () => { map.getCanvas().style.cursor = "pointer"; };
       const handleLeave = () => { map.getCanvas().style.cursor = ""; };
@@ -293,6 +301,12 @@ export default function MapPage() {
     });
   }, [mapReady, animals, partners, router]);
 
+  const COAT_LABEL: Record<string, string> = {
+    white: "白色", black: "黑色", gray: "灰色", orange: "橘色",
+    brown: "棕色", cream: "奶油色", mixed: "雜色", calico: "三花",
+    tabby: "虎斑", tuxedo: "賓士", bicolor: "雙色",
+  };
+
   return (
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)" }}>
       <div style={{ flex: 1, position: "relative", overflow: "hidden", minHeight: 0 }}>
@@ -306,6 +320,49 @@ export default function MapPage() {
         {mapReady && animals.length === 0 && (
           <div style={{ position: "absolute", top: 16, left: "50%", transform: "translateX(-50%)", backgroundColor: "var(--paper-raised)", border: "1px solid var(--line)", borderRadius: 10, padding: "10px 16px", fontSize: 13, color: "var(--ink-soft)", fontFamily: "var(--font-body)", whiteSpace: "nowrap", zIndex: 1 }}>
             附近還沒有目擊紀錄
+          </div>
+        )}
+
+        {/* 未收藏動物底部卡片 */}
+        {peekedAnimal && (
+          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 10, padding: "0 16px 16px" }}>
+            <div style={{ backgroundColor: "var(--paper-raised)", borderRadius: 16, border: "1px solid var(--line)", boxShadow: "var(--shadow-raised)", padding: "20px 20px 16px", display: "flex", flexDirection: "column", gap: 16 }}>
+              {/* 關閉按鈕 */}
+              <button onClick={() => setPeekedAnimal(null)} style={{ position: "absolute", top: 12, right: 12, width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer" }}>
+                <X size={18} color="var(--ink-soft)" />
+              </button>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                {/* 剪影 */}
+                <div style={{ width: 60, height: 60, borderRadius: 12, backgroundColor: "var(--line)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  {peekedAnimal.species === "cat"
+                    ? <Cat size={32} color="var(--ink-soft)" weight="duotone" />
+                    : <Dog size={32} color="var(--ink-soft)" weight="duotone" />}
+                </div>
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontFamily: "var(--font-heading)", fontSize: 20, color: "var(--ink)", letterSpacing: 2 }}>？？？</p>
+                  <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" as const }}>
+                    <span style={{ fontSize: 12, fontFamily: "var(--font-body)", color: "var(--paper)", backgroundColor: "var(--ink-soft)", padding: "3px 10px", borderRadius: 999 }}>
+                      {peekedAnimal.species === "cat" ? "貓" : "狗"}
+                    </span>
+                    {peekedAnimal.coat_color && (
+                      <span style={{ fontSize: 12, fontFamily: "var(--font-body)", color: "var(--ink-soft)", backgroundColor: "var(--line)", padding: "3px 10px", borderRadius: 999 }}>
+                        {COAT_LABEL[peekedAnimal.coat_color] ?? peekedAnimal.coat_color}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => router.push("/capture")}
+                style={{ width: "100%", padding: "14px 0", borderRadius: 12, border: "none", backgroundColor: "var(--persimmon)", color: "var(--paper)", fontSize: 16, fontFamily: "var(--font-heading)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44 }}
+              >
+                <Camera size={20} weight="bold" />
+                拍照來收集夥伴
+              </button>
+            </div>
           </div>
         )}
       </div>
