@@ -36,7 +36,7 @@ DEVICE = (
     else "cpu"
 )
 
-COCO_LABELS = {15: "cat", 16: "dog"}
+COCO_LABELS = {17: "cat", 18: "dog"}
 
 # ── 全域模型物件 ──────────────────────────────────────────────
 detect_processor = None

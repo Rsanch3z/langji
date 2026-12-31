@@ -70,8 +70,13 @@ def main(dry_run: bool):
         path   = row["photo_path"]
 
         # 下載原始照片
-        url_resp = db.storage.from_("photos").create_signed_url(path, 120)
-        signed_url = (url_resp.get("signedURL") or url_resp.get("signedUrl") or "")
+        try:
+            url_resp = db.storage.from_("photos").create_signed_url(path, 120)
+            signed_url = (url_resp.get("signedURL") or url_resp.get("signedUrl") or "")
+        except Exception as e:
+            print(f"  [{i+1}/{len(todo)}] {sid[:8]} — 照片不存在（{path}），跳過")
+            skipped += 1
+            continue
         if not signed_url:
             print(f"  [{i+1}/{len(todo)}] {sid[:8]} — 無法取得照片 URL，跳過")
             errors += 1
