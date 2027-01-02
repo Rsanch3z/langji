@@ -23,12 +23,17 @@ type LocState =
 
 // ── 手動選地點的地圖彈窗 ────────────────────────────────────────────────────
 
-function LocationPickerModal({ onConfirm, onClose }: {
+function LocationPickerModal({ onConfirm, onClose, initialLat, initialLng }: {
   onConfirm: (lat: number, lng: number) => void;
   onClose: () => void;
+  initialLat?: number;
+  initialLng?: number;
 }) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<unknown>(null);
+  // 用 ref 固定初始座標，避免 useEffect 依賴陣列需要帶入 props（地圖只初始化一次）
+  const initialLatRef = useRef(initialLat);
+  const initialLngRef = useRef(initialLng);
 
   useEffect(() => {
     let map: { getCenter: () => { lat: number; lng: number }; remove: () => void } | null = null;
@@ -38,19 +43,24 @@ function LocationPickerModal({ onConfirm, onClose }: {
       const maplibregl = await import("maplibre-gl");
       (maplibregl as unknown as { workerUrl?: string }).workerUrl = "/maplibre-gl-worker.mjs";
 
-      // 從 localStorage 取上次位置，否則預設台灣中心
+      // 優先用傳入的已知座標，再從 localStorage 取上次位置，否則預設台灣中心
       let center: [number, number] = [120.9820, 23.9735];
       let zoom = 7;
-      try {
-        const stored = localStorage.getItem("langji_last_lnglat");
-        if (stored) {
-          const [lng, lat] = JSON.parse(stored);
-          if (typeof lat === "number" && typeof lng === "number") {
-            center = [lng, lat];
-            zoom = 15;
+      if (typeof initialLatRef.current === "number" && typeof initialLngRef.current === "number") {
+        center = [initialLngRef.current, initialLatRef.current];
+        zoom = 15;
+      } else {
+        try {
+          const stored = localStorage.getItem("langji_last_lnglat");
+          if (stored) {
+            const [lng, lat] = JSON.parse(stored);
+            if (typeof lat === "number" && typeof lng === "number") {
+              center = [lng, lat];
+              zoom = 15;
+            }
           }
-        }
-      } catch { /* ignore */ }
+        } catch { /* ignore */ }
+      }
 
       map = new maplibregl.Map({
         container: mapRef.current,
@@ -228,7 +238,8 @@ export default function CapturePage() {
       }
     } catch { /* ignore */ }
 
-    if (loc.status !== "ok") tryGps();
+    // 照片沒有 EXIF GPS：顯示警告，讓使用者手動選點，不自動用當前瀏覽器 GPS
+    setLoc({ status: "denied" });
   }
 
   function handleManualConfirm(lat: number, lng: number) {
@@ -320,6 +331,8 @@ export default function CapturePage() {
         <LocationPickerModal
           onConfirm={handleManualConfirm}
           onClose={() => setShowPicker(false)}
+          initialLat={loc.status === "ok" ? loc.lat : undefined}
+          initialLng={loc.status === "ok" ? loc.lng : undefined}
         />
       )}
 
