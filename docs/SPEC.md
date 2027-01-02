@@ -574,7 +574,7 @@ Python FastAPI AI 服務     偵測、裁切、產生特徵碼
 |---|---|
 | Next.js | Vercel |
 | 登入、資料庫、照片、向量比對 | Supabase |
-| AI 服務 | AWS EC2，`m7i-flex.large`（8 GB 記憶體），用 Docker 執行 |
+| AI 服務 | GCP VM（`langji-ai` 專案，`langji-ai-server`，`asia-east1`，IP `35.201.193.20`），用 Docker 執行 |
 
 - 不使用 Firebase，功能和 Supabase 重疊。
 
@@ -587,7 +587,7 @@ Python FastAPI AI 服務     偵測、裁切、產生特徵碼
 | 資料庫、登入、照片 | Supabase 免費方案，注意容量上限與閒置暫停規則 |
 | 地圖 | MapLibre GL，底圖用不需金鑰的免費圖磚，例如 OpenFreeMap，並顯示 OpenStreetMap 出處 |
 | 導航 | 連結到 Apple 地圖與 Google 地圖的網址，不使用付費地圖 API |
-| AI 服務 | AWS 新帳號免費額度；額度用完前要提醒使用者 |
+| AI 服務 | GCP 免費額度；偵測模型本機執行，embedding 用 Vertex AI multimodalembedding@001 |
 | 錯誤監控 | Sentry 免費方案 |
 | 備份 | 每日用 GitHub Actions 匯出資料庫，存到私有位置 |
 
@@ -1017,6 +1017,23 @@ limit 5;
 | 1/5 | 上傳交件 | 提早一天交 |
 | 1/6 | 緩衝 | 截止 17:00 |
 
+### 當前進度（截至 2027-01-02）
+
+**AI 服務（GCP `langji-ai-server`）**
+- 偵測模型：`hustvl/yolos-tiny`，COCO label ID 已修正（cat=17, dog=18），`96bd5df3`
+- Embedding 模型：Vertex AI `multimodalembedding@001`（512-dim）
+- 狀態：`status: ok`，偵測與 embedding 均正常
+- 遺留待辦：`animal_embeddings` backfill（舊版本 `pet-large-crop-flip-v1` 與新版本不相容）
+
+**Web（Vercel）**
+- 效能改善（`2f3cd7ea`）：`/api/me` 7 個循序 DB 查詢改 Promise.all；6 個 GET API 加 HTTP Cache-Control；`warmCache` 加入 `/api/trap/clinics`；機構角色登入後自動 `warmOrgCache`
+- 拍照上傳（`75594d10`）：無 EXIF GPS 時不再靜默填入瀏覽器當前位置，改顯示警告讓使用者手動選；`LocationPickerModal` 改以已知座標為初始中心
+
+**週一（1/3）前需確認**
+- 端到端流程：上傳貓狗照片 → AI 偵測 → 比對候選 → 確認
+- 機構後台 Demo 流程可跑完
+- Vercel 部署狀態正常
+
 **示意資料【已定案】**：示意資料可以放在正式環境，方便錄影與展示，但必須 `is_demo = true` 並在畫面上標示。M8 公開試用前加入設定 `SHOW_DEMO`，關閉後一般使用者看不到示意資料，排行榜與統計也不計入。
 
 **正式網址在 M7 上線檢查通過前不對外公開**，只給隊友與測試者。
@@ -1036,11 +1053,14 @@ limit 5;
 - 新動物表單：主要毛色、剪耳必填，預設空白不可送出；另有花紋、體型欄位
 - 體型值固定為「小、中、大、不確定」，資料庫用一組固定值，不可混用中英文
 - 底部導覽使用 `<Link prefetch>`，並避免蓋住頁面內容
-- 前端資料快取 40 秒，切換頁籤不重複呼叫
+- 前端資料快取：client-side in-memory + HTTP Cache-Control private SWR；切換頁籤不重複呼叫
 - 支援加入主畫面，全螢幕顯示
 - 大頭貼可圓形裁切
 - 機構申請使用 `org_applications` 資料表，由管理員核准
 - 監督後台在電腦上必須是左側導覽列，不使用玩家的底部導覽
+- 拍照上傳支援從相簿選取舊照片（Q4 更新）：玩家與機構均可，優先讀 EXIF GPS；無 EXIF GPS 時強制手動選地點，不自動帶入當前 GPS
+- 機構後台 mobile nav 在底部（與玩家介面一致）
+- AI 服務偵測 threshold 可透過 `DETECT_THRESHOLD` 環境變數調整，預設 0.5
 
 ### 必過的安全測試
 
@@ -1081,7 +1101,7 @@ Claude Code 遇到相關功能時先詢問，得到答案前使用預設值。
 | Q1 | 正式名稱是什麼 | 浪跡 | 介面、簡報 |
 | Q2 | 登入方式 | Google 登入 | M2 |
 | Q3 | AWS 帳號是否符合新用戶免費額度 | 先當作沒有額度，用完就關機 | M2、試用 |
-| Q4 | 可以從相簿上傳舊照片嗎 | 玩家只能現場拍，機構可以上傳舊照片 | M2 |
+| Q4 | 可以從相簿上傳舊照片嗎 | **已定案**：玩家與機構均可從相簿選取；無 EXIF GPS 時強制手動選地點 | M2 |
 | Q6 | 「AI 認為很像」提示的錯誤率目標 | 5% | M1 |
 | Q7 | 是否保留「受保護」開關 | 保留 | M3 |
 | Q8 | 距離上次多遠要提醒機構 | 先不提醒，只顯示距離 | M5 |
