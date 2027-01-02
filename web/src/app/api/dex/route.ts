@@ -128,5 +128,7 @@ export async function GET(request: NextRequest) {
   });
 
   const total = items.length;
-  return NextResponse.json({ items, total });
+  return NextResponse.json({ items, total }, {
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" },
+  });
 }

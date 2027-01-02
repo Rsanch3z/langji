@@ -25,5 +25,7 @@ export async function GET() {
     registered,
     safety_ack_at: trapperRow?.safety_ack_at ?? null,
     active_tasks: tasks ?? [],
+  }, {
+    headers: { "Cache-Control": "private, max-age=30, stale-while-revalidate=120" },
   });
 }

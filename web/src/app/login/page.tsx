@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase";
 import { SealCheck, PawPrint, MapPin } from "@phosphor-icons/react";
-import { warmCache } from "@/lib/page-cache";
+import { warmCache, warmOrgCache } from "@/lib/page-cache";
 
 type Mode = "login" | "register";
 
@@ -61,7 +61,9 @@ export default function LoginPage() {
         const { data: { user: newUser } } = await supabase.auth.getUser();
         if (newUser) {
           const { data: p } = await supabase.from("profiles").select("role").eq("id", newUser.id).single();
-          window.location.href = p?.role === "org" || p?.role === "admin" ? "/org" : "/dex";
+          const isOrg = p?.role === "org" || p?.role === "admin";
+          if (isOrg) warmOrgCache();
+          window.location.href = isOrg ? "/org" : "/dex";
         } else {
           window.location.href = "/dex";
         }
@@ -77,7 +79,9 @@ export default function LoginPage() {
       const { data: { user: signedInUser } } = await supabase.auth.getUser();
       if (signedInUser) {
         const { data: p } = await supabase.from("profiles").select("role").eq("id", signedInUser.id).single();
-        window.location.href = p?.role === "org" || p?.role === "admin" ? "/org" : "/dex";
+        const isOrg = p?.role === "org" || p?.role === "admin";
+        if (isOrg) warmOrgCache();
+        window.location.href = isOrg ? "/org" : "/dex";
       } else {
         window.location.href = "/dex";
       }

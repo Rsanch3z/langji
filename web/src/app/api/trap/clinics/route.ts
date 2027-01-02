@@ -22,5 +22,7 @@ export async function GET() {
       phone: c.phone,
       is_partner: !!c.partner_id,
     })),
+  }, {
+    headers: { "Cache-Control": "private, max-age=300, stale-while-revalidate=3600" },
   });
 }

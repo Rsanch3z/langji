@@ -44,6 +44,20 @@ export function warmCache(): void {
     "/api/dex",
     "/api/map",
     "/api/trap/status",
+    "/api/trap/clinics",
+  ];
+  for (const url of urls) {
+    cachedFetch(url).catch(() => {});
+  }
+}
+
+// Call after /api/me returns role=org or role=admin to warm org-specific endpoints.
+export function warmOrgCache(): void {
+  const urls = [
+    "/api/org/stats",
+    "/api/org/animals?page=1",
+    "/api/org/review",
+    "/api/org/trappers",
   ];
   for (const url of urls) {
     cachedFetch(url).catch(() => {});

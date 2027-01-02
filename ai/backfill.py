@@ -124,7 +124,7 @@ def main(dry_run: bool):
             timeout=60,
         )
         if not emb_resp.ok:
-            print(f"  [{i+1}/{len(todo)}] {sid[:8]} — /embed 失敗，跳過")
+            print(f"  [{i+1}/{len(todo)}] {sid[:8]} — /embed 失敗 HTTP {emb_resp.status_code}: {emb_resp.text[:200]}")
             errors += 1
             continue
 

@@ -76,5 +76,7 @@ export async function GET(request: NextRequest) {
     found: withBadges(foundBoard),
     neuter: withBadges(neuterBoard),
     me: { found: meFound, neuter: meNeuter },
+  }, {
+    headers: { "Cache-Control": "private, max-age=120, stale-while-revalidate=600" },
   });
 }
